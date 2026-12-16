@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MAGIC CHRISTMAS TREE — The Magical World of Christmas</title>
+  <meta
+    name="description"
+    content="Trải nghiệm cây thông Noel 3D bằng hàng nghìn hạt ánh sáng tương tác trực tiếp qua cử chỉ bàn tay với MediaPipe Hand Landmarker & Three.js."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Cinzel:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="magic-tree.css" />
+</head>
+<body class="magic-body">
+  <!-- Fullscreen 3D Particle Universe Container -->
+  <div id="magicCanvasContainer" class="magic-stage" aria-label="Không gian cây thông Noel 3D tương tác"></div>
+
+  <!-- WebGL / Secure Context Fallback Overlay -->
+  <div id="webglFallback" class="fallback-screen hidden" role="alert">
+    <div class="fallback-card neon-glass">
+      <div class="fallback-icon" aria-hidden="true">✦</div>
+      <h2>Không thể khởi tạo đồ họa 3D WebGL</h2>
+      <p id="webglFallbackText">
+        Trình duyệt hoặc thiết bị hiện tại chưa hỗ trợ WebGL để hiển thị vũ trụ hạt 3D. Hãy thử mở bằng Chrome, Edge hoặc Safari mới nhất.
+      </p>
+      <a href="index.html" class="magic-btn magic-btn--primary">Quay lại Christmas Wonderland</a>
+    </div>
+  </div>
+
+  <!-- Floating Sky Wishes Layer (Activated in Super Magic Mode) -->
+  <div id="skyWishesLayer" class="sky-wishes-layer" aria-hidden="true"></div>
+
+  <!-- Hand Pinch Selection Reticle & Dwell Ring -->
+  <div id="handPinchCursor" class="pinch-cursor hidden" aria-hidden="true">
+    <svg class="pinch-cursor__svg" viewBox="0 0 64 64">
+      <circle class="pinch-cursor__track" cx="32" cy="32" r="24" />
+      <circle class="pinch-cursor__progress" id="pinchProgressCircle" cx="32" cy="32" r="24" />
+    </svg>
+    <div class="pinch-cursor__dot"></div>
+    <div class="pinch-cursor__label" id="pinchCursorLabel">PINCH MODE</div>
+  </div>
+
+  <!-- Super Magic Mode Charge Halo -->
+  <div id="superMagicCharge" class="super-charge hidden" aria-live="polite">
+    <div class="super-charge__ring">
+      <svg viewBox="0 0 120 120">
+        <circle class="super-charge__track" cx="60" cy="60" r="50" />
+        <circle class="super-charge__fill" id="superChargeCircle" cx="60" cy="60" r="50" />
+      </svg>
+      <span class="super-charge__label">SUPER MAGIC</span>
+    </div>
+    <p class="super-charge__hint">Giữ hai bàn tay xòe để kích hoạt phép thuật!</p>
+  </div>
+
+  <!-- Top Navigation & Action HUD -->
+  <header class="magic-topbar">
+    <div class="magic-topbar__left">
+      <a href="index.html" class="magic-btn magic-btn--glass magic-btn--sm" title="Quay về trang chính & Bộ sưu tập ảnh">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12" />
+          <polyline points="12 19 5 12 12 5" />
+        </svg>
+        <span class="hide-xs">Trang Chủ</span>
+      </a>
+
+      <div class="magic-brand">
+        <span class="magic-brand__title">MAGIC CHRISTMAS TREE</span>
+        <span class="magic-brand__sub">The Magical World of Christmas</span>
+      </div>
+    </div>
+
+    <div class="magic-topbar__right">
+      <button type="button" id="openMessageBtn" class="magic-btn magic-btn--glass magic-btn--sm" title="Hiệu ứng chữ 3D bằng hạt ánh sáng">
+        <span class="neon-icon" aria-hidden="true">✦</span>
+        <span class="hide-sm">3D Message</span>
+      </button>
+
+      <button type="button" id="openAddWishBtn" class="magic-btn magic-btn--gold magic-btn--sm" title="Tạo quả châu lời chúc mới lên cây thông">
+        <span aria-hidden="true">+</span>
+        <span>Add Wish</span>
+        <span class="badge-count" id="wishCountBadge">6</span>
+      </button>
+
+      <button type="button" id="toggleGuideBtn" class="magic-btn magic-btn--glass magic-btn--sm" aria-pressed="true" title="Ẩn/hiện bảng hướng dẫn cử chỉ tay">
+        <span aria-hidden="true">✋</span>
+        <span class="hide-md">Cử chỉ</span>
+      </button>
+
+      <button type="button" id="magicMusicToggleBtn" class="magic-btn magic-btn--glass magic-btn--sm" title="Mở trình phát nhạc Giáng Sinh">
+        <span aria-hidden="true">♫</span>
+        <span class="hide-sm">Nhạc Noel</span>
+      </button>
+
+      <button type="button" id="toggleSoundBtn" class="magic-btn magic-btn--glass magic-btn--sm" aria-pressed="true" title="Bật/tắt âm thanh hiệu ứng phép thuật">
+        <span id="soundIcon" aria-hidden="true">♪</span>
+      </button>
+
+      <button type="button" id="topCameraBtn" class="magic-btn magic-btn--neon magic-btn--sm">
+        <span class="status-dot" id="topCamDot"></span>
+        <span id="topCamLabel">Bật Camera</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Center Dramatic Cinematic Banner -->
+  <div id="magicBanner" class="magic-banner" aria-live="polite">
+    <div class="magic-banner__kicker" id="magicBannerKicker">THE MAGICAL WORLD OF CHRISTMAS</div>
+    <h1 class="magic-banner__title" id="magicBannerTitle">BELIEVE IN THE MAGIC OF CHRISTMAS!</h1>
+  </div>
+
+  <!-- Left Side: Gesture Interaction Guide Panel -->
+  <aside id="gestureGuidePanel" class="gesture-guide neon-glass" aria-label="Hướng dẫn cử chỉ bàn tay">
+    <div class="gesture-guide__header">
+      <div>
+        <div class="gesture-guide__kicker">HAND GESTURE CONTROL</div>
+        <h2 class="gesture-guide__title">Điều Khiển Phép Thuật</h2>
+      </div>
+      <div class="active-gesture-pill" id="activeGesturePill">
+        <span class="active-gesture-pill__icon" id="activeGestureIcon">✦</span>
+        <span id="activeGestureText">READY</span>
+      </div>
+    </div>
+
+    <ul class="gesture-list">
+      <li class="gesture-item" data-gesture="OPEN_PALM">
+        <span class="gesture-item__icon" aria-hidden="true">🖐</span>
+        <div class="gesture-item__copy">
+          <strong>OPEN PALM</strong>
+          <span>Spread your fingers.</span>
+        </div>
+      </li>
+      <li class="gesture-item" data-gesture="FIST">
+        <span class="gesture-item__icon" aria-hidden="true">✊</span>
+        <div class="gesture-item__copy">
+          <strong>FIST</strong>
+          <span>Close your hand.</span>
+        </div>
+      </li>
+      <li class="gesture-item" data-gesture="PINCH">
+        <span class="gesture-item__icon" aria-hidden="true">🤏</span>
+        <div class="gesture-item__copy">
+          <strong>PINCH</strong>
+          <span>Connect thumb &amp; index to open wish — release to return.</span>
+        </div>
+      </li>
+      <li class="gesture-item" data-gesture="MOVE">
+        <span class="gesture-item__icon" aria-hidden="true">↔</span>
+        <div class="gesture-item__copy">
+          <strong>MOVE</strong>
+          <span>Move your hand to control the tree.</span>
+        </div>
+      </li>
+      <li class="gesture-item" data-gesture="TWO_HANDS">
+        <span class="gesture-item__icon" aria-hidden="true">🙌</span>
+        <div class="gesture-item__copy">
+          <strong>TWO HANDS</strong>
+          <span>Use both hands to control the magic.</span>
+        </div>
+      </li>
+    </ul>
+
+    <div class="gesture-guide__footer">
+      <span class="super-tip">✦ Giữ 2 tay xòe đồng thời → <strong>SUPER MAGIC MODE</strong></span>
+    </div>
+  </aside>
+
+  <!-- Bottom-Right: Compact Camera Control & Hand Landmark Visualizer -->
+  <section id="cameraPanel" class="camera-panel neon-glass" aria-label="Điều khiển Camera nhận diện bàn tay">
+    <div class="camera-panel__header">
+      <div class="camera-status">
+        <span class="status-dot" id="cameraStatusDot"></span>
+        <span id="cameraStatusText">Camera đang tắt</span>
+      </div>
+      <button type="button" id="toggleCameraBtn" class="magic-btn magic-btn--neon magic-btn--xs">
+        Bật Camera
+      </button>
+    </div>
+
+    <div class="camera-viewport">
+      <!-- Raw webcam stream (never sent to any server; processed 100% locally) -->
+      <video id="webcamVideo" class="sr-only" playsinline muted autoplay></video>
+      <!-- Mirrored camera feed + glowing 21-point hand landmark overlay -->
+      <canvas id="cameraOverlayCanvas" class="camera-canvas" width="320" height="200"></canvas>
+
+      <div id="cameraPlaceholder" class="camera-placeholder">
+        <div class="camera-placeholder__icon" aria-hidden="true">📷</div>
+        <p class="camera-placeholder__title">Xử lý trực tiếp trên thiết bị</p>
+        <p class="camera-placeholder__hint">
+          Nhấn <strong>Bật Camera</strong> rồi đưa bàn tay vào khung hình (cách 40–80cm, đủ ánh sáng) để điều khiển cây thông 3D.
+        </p>
+      </div>
+
+      <div id="cameraGestureBadge" class="camera-gesture-badge hidden">
+        <span id="cameraGestureIcon">✋</span>
+        <span id="cameraGestureName">Đang tìm bàn tay...</span>
+      </div>
+    </div>
+
+    <div class="camera-panel__foot">
+      <span id="cameraPrivacyNote">🔒 Không gửi video lên máy chủ • MediaPipe AI cục bộ</span>
+    </div>
+  </section>
+
+  <!-- Bottom Center: Subtle Fallback Control Bar (Mouse/Touch & Quick Effect Preview) -->
+  <div id="fallbackDock" class="fallback-dock neon-glass" aria-label="Chế độ tương tác chuột và cảm ứng">
+    <span class="fallback-dock__hint" id="interactionModeHint">
+      Chế độ Chuột/Cảm ứng: Kéo để xoay • Cuộn để phóng to • Nhấp quả châu để mở lời chúc
+    </span>
+    <div class="fallback-dock__actions">
+      <button type="button" class="dock-chip is-active" data-mode="tree" title="Tái tạo cây thông Noel (Fist)">
+        ★ Tree
+      </button>
+      <button type="button" class="dock-chip" data-mode="galaxy" title="Bùng nổ dải ngân hà (Open Palm)">
+        ✧ Galaxy
+      </button>
+      <button type="button" class="dock-chip" data-mode="text" title="Hiệu ứng chữ hạt 3D">
+        ✦ 3D Text
+      </button>
+      <button type="button" class="dock-chip dock-chip--super" data-mode="super" title="Chế độ phép thuật tối thượng (Two Open Palms)">
+        ⚡ Super Magic
+      </button>
+    </div>
+  </div>
+
+  <!-- 3D Particle Message Chooser Panel -->
+  <div id="messagePanel" class="floating-modal hidden" role="dialog" aria-modal="true" aria-labelledby="messagePanelTitle">
+    <div class="floating-modal__backdrop" data-close-modal="messagePanel"></div>
+    <div class="floating-modal__card neon-glass">
+      <div class="floating-modal__head">
+        <div>
+          <span class="modal-kicker">CHRISTMAS MESSAGE EFFECT</span>
+          <h3 id="messagePanelTitle">Biến Hạt Sáng Thành Dòng Chữ 3D</h3>
+        </div>
+        <button type="button" class="icon-close-btn" data-close-modal="messagePanel" aria-label="Đóng">×</button>
+      </div>
+
+      <p class="modal-desc">
+        Chọn một thông điệp Giáng Sinh hoặc tự viết câu chúc riêng — hàng nghìn hạt ánh sáng sẽ lập tức hội tụ thành chữ phát sáng Neon giữa không gian 3D!
+      </p>
+
+      <div class="preset-messages" id="presetMessagesList">
+        <button type="button" class="preset-msg-btn" data-message="MERRY CHRISTMAS 2026">MERRY CHRISTMAS 2026</button>
+        <button type="button" class="preset-msg-btn" data-message="LOVE, JOY AND MAGIC">LOVE, JOY AND MAGIC</button>
+        <button type="button" class="preset-msg-btn" data-message="MAKE A WISH TONIGHT">MAKE A WISH TONIGHT</button>
+        <button type="button" class="preset-msg-btn" data-message="CHRISTMAS IS BETTER TOGETHER">CHRISTMAS IS BETTER TOGETHER</button>
+        <button type="button" class="preset-msg-btn" data-message="LET YOUR HEART SHINE">LET YOUR HEART SHINE</button>
+      </div>
+
+      <form id="customMessageForm" class="custom-msg-form">
+        <input
+          type="text"
+          id="customMessageInput"
+          class="magic-input"
+          maxlength="42"
+          placeholder="Nhập dòng chữ 3D của riêng bạn (vd: BAO CHAU NOEL 2026)..."
+        />
+        <button type="submit" class="magic-btn magic-btn--neon">Hiện Chữ 3D</button>
+      </form>
+
+      <div class="modal-footer-row">
+        <button type="button" id="cycleMessageBtn" class="magic-btn magic-btn--glass magic-btn--sm">
+          ↻ Chuyển câu tiếp theo
+        </button>
+        <button type="button" id="returnToTreeBtn" class="magic-btn magic-btn--gold magic-btn--sm">
+          🎄 Quay về Cây Thông
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Christmas Wish Ornament Modal -->
+  <div id="addWishModal" class="floating-modal hidden" role="dialog" aria-modal="true" aria-labelledby="addWishModalTitle">
+    <div class="floating-modal__backdrop" data-close-modal="addWishModal"></div>
+    <div class="floating-modal__card neon-glass">
+      <div class="floating-modal__head">
+        <div>
+          <span class="modal-kicker">CHRISTMAS WISH ORNAMENTS</span>
+          <h3 id="addWishModalTitle">Treo Quả Châu Lời Chúc Lên Cây Thông</h3>
+        </div>
+        <button type="button" class="icon-close-btn" data-close-modal="addWishModal" aria-label="Đóng">×</button>
+      </div>
+
+      <form id="addWishForm" class="wish-form">
+        <div class="form-field">
+          <label for="wishTextInput">Nội dung lời chúc Giáng Sinh</label>
+          <textarea
+            id="wishTextInput"
+            class="magic-input magic-textarea"
+            rows="3"
+            maxlength="220"
+            required
+            placeholder="Viết lời chúc ấm áp bạn muốn gửi gắm vào quả châu phát sáng..."
+          ></textarea>
+        </div>
+
+        <div class="form-field">
+          <label for="wishAuthorInput">Tên người gửi (tùy chọn)</label>
+          <input
+            type="text"
+            id="wishAuthorInput"
+            class="magic-input"
+            maxlength="40"
+            placeholder="Ví dụ: Bảo Châu, Santa, Bạn thân..."
+          />
+        </div>
+
+        <div class="form-field">
+          <label>Chọn màu quả châu</label>
+          <div class="color-swatches" id="ornamentColorPicker" role="radiogroup" aria-label="Màu quả châu">
+            <button type="button" class="color-swatch is-selected" data-color="#ff1e56" style="--swatch: #ff1e56" title="Đỏ Neon"></button>
+            <button type="button" class="color-swatch" data-color="#ffd700" style="--swatch: #ffd700" title="Vàng Gold"></button>
+            <button type="button" class="color-swatch" data-color="#00f0ff" style="--swatch: #00f0ff" title="Xanh Cyan"></button>
+            <button type="button" class="color-swatch" data-color="#b829ff" style="--swatch: #b829ff" title="Tím Neon"></button>
+            <button type="button" class="color-swatch" data-color="#ff4ecd" style="--swatch: #ff4ecd" title="Hồng Pink"></button>
+            <button type="button" class="color-swatch" data-color="#00f59b" style="--swatch: #00f59b" title="Xanh Lá Thông"></button>
+            <button type="button" class="color-swatch" data-color="#f4fbff" style="--swatch: #f4fbff" title="Trắng Ánh Kim"></button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Chọn kiểu quả châu</label>
+          <div class="style-options" id="ornamentStylePicker" role="radiogroup" aria-label="Kiểu quả châu">
+            <button type="button" class="style-pill is-selected" data-style="classic">● Tròn Cổ Điển</button>
+            <button type="button" class="style-pill" data-style="crystal">◆ Pha Lê Kim Cương</button>
+            <button type="button" class="style-pill" data-style="star">★ Ngôi Sao Lấp Lánh</button>
+            <button type="button" class="style-pill" data-style="ringed">◎ Hành Tinh Neon</button>
+          </div>
+        </div>
+
+        <div class="modal-footer-row">
+          <button type="button" class="magic-btn magic-btn--glass" data-close-modal="addWishModal">Hủy</button>
+          <button type="submit" class="magic-btn magic-btn--gold">✦ Add to Christmas Tree</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Christmas Wish Card (Envelope Open Animation) -->
+  <div id="wishCardModal" class="wish-card-modal hidden" role="dialog" aria-modal="true" aria-labelledby="wishCardText">
+    <div class="wish-card-modal__backdrop" id="wishCardBackdrop"></div>
+    <div class="wish-envelope" id="wishEnvelope">
+      <div class="wish-envelope__glow" id="wishCardGlow"></div>
+      <div class="wish-envelope__flap"></div>
+      <div class="wish-card">
+        <div class="wish-card__top">
+          <span class="wish-card__orb" id="wishCardOrbDot"></span>
+          <span class="wish-card__badge" id="wishCardBadge">CHRISTMAS WISH #1</span>
+          <button type="button" class="icon-close-btn" id="closeWishCardBtn" aria-label="Đóng thiệp lời chúc">×</button>
+        </div>
+
+        <div class="wish-card__sparkles" aria-hidden="true">✦ ❄ ✦</div>
+        <blockquote class="wish-card__text" id="wishCardText"></blockquote>
+        <div class="wish-card__author" id="wishCardAuthor"></div>
+        <div class="wish-card__pinch-hint hidden" id="wishCardPinchHint">
+          ✦ Thả tay về bình thường để tự động quay lại Cây Thông Noel
+        </div>
+
+        <div class="wish-card__nav">
+          <button type="button" id="prevWishCardBtn" class="magic-btn magic-btn--glass magic-btn--xs">← Lời chúc trước</button>
+          <span class="wish-card__style-tag" id="wishCardStyleTag"></span>
+          <button type="button" id="nextWishCardBtn" class="magic-btn magic-btn--glass magic-btn--xs">Lời chúc tiếp →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Christmas Music Box Popover (Magic Tree) -->
+  <aside id="magicMusicPopover" class="magic-music-popover neon-glass hidden" aria-label="Trình phát nhạc Giáng Sinh">
+    <div class="magic-music-popover__head">
+      <div>
+        <span class="modal-kicker">CHRISTMAS MUSIC BOX</span>
+        <strong id="magicMusicTitle" class="magic-music-title">Jingle Bells</strong>
+        <span id="magicMusicSub" class="magic-music-sub">Celesta &amp; Sleigh Bells</span>
+      </div>
+      <button type="button" id="closeMagicMusicBtn" class="icon-close-btn" aria-label="Đóng bảng nhạc">×</button>
+    </div>
+
+    <div class="magic-music-controls">
+      <button type="button" id="magicMusicPrevBtn" class="magic-btn magic-btn--glass magic-btn--xs" title="Bài trước">‹ Trước</button>
+      <button type="button" id="magicMusicPlayBtn" class="magic-btn magic-btn--gold magic-btn--sm" aria-pressed="false">▶</button>
+      <button type="button" id="magicMusicNextBtn" class="magic-btn magic-btn--glass magic-btn--xs" title="Bài tiếp">Tiếp ›</button>
+    </div>
+
+    <div id="magicMusicTrackList" class="magic-music-tracks"></div>
+
+    <div class="magic-music-footer">
+      <label class="magic-music-vol">
+        <span aria-hidden="true">🔊</span>
+        <input type="range" id="magicMusicVol" min="0" max="100" value="65" aria-label="Âm lượng nhạc Giáng Sinh" />
+      </label>
+      <button type="button" id="magicMusicUploadBtn" class="magic-btn magic-btn--glass magic-btn--xs">+ MP3</button>
+      <input type="file" id="magicMusicFileInput" class="sr-only" accept="audio/*" />
+    </div>
+  </aside>
+
+  <!-- Toast Stack -->
+  <div id="magicToastContainer" class="magic-toast-container" aria-live="polite"></div>
+
+  <!-- Classic Scripts (works 100% on both file:// and http://localhost without ES module CORS errors) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="js/christmasMusic.js"></script>
+  <script src="js/magic-tree/wishes.js"></script>
+  <script src="js/magic-tree/audio.js"></script>
+  <script src="js/magic-tree/textSampler.js"></script>
+  <script src="js/magic-tree/scene.js"></script>
+  <script src="js/magic-tree/handTracker.js"></script>
+  <script src="js/magic-tree/main.js"></script>
+</body>
+</html>

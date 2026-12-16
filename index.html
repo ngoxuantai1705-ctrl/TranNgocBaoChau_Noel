@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giáng Sinh Diệu Kỳ — Trần Ngọc Bảo Châu</title>
+  <meta
+    name="description"
+    content="Không gian Giáng Sinh lung linh cùng hệ thống quản lý ảnh cá nhân và bộ sưu tập ảnh Noel lưu trữ an toàn ngay trên trình duyệt bằng IndexedDB."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient Global Snowfall -->
+  <canvas id="globalSnowCanvas" class="snow-canvas snow-canvas--global" aria-hidden="true"></canvas>
+
+  <!-- Subtle Festive Fairy Lights String -->
+  <div class="fairy-lights" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <!-- Sticky Christmas Glass Header -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="Trần Ngọc Bảo Châu Noel">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+            <path d="M12 5l2-2M12 5l-2-2M12 19l2 2M12 19l-2 2M5 12l-2-2M5 12l-2 2M19 12l2-2M19 12l2 2" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Trần Ngọc Bảo Châu</span>
+          <span class="brand-sub">Christmas Memories</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Điều hướng chính">
+        <a href="#hero" class="nav-link">Giáng Sinh</a>
+        <a href="#photo-manager" class="nav-link">Quản Lý Ảnh</a>
+        <a href="#photo-gallery" class="nav-link">
+          Bộ Sưu Tập
+          <span class="nav-count" id="navPhotoCount">0</span>
+        </a>
+        <a href="magic-tree.html" class="nav-link nav-link--magic">
+          <span class="magic-spark" aria-hidden="true">✦</span>
+          MAGIC TREE
+        </a>
+      </nav>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          id="headerMusicBtn"
+          class="btn btn-glass btn-icon-text"
+          aria-pressed="false"
+          title="Bật/tắt nhạc Giáng Sinh"
+        >
+          <span aria-hidden="true">♪</span>
+          <span class="hide-sm">Nhạc Noel</span>
+        </button>
+
+        <button
+          type="button"
+          id="snowToggleBtn"
+          class="btn btn-glass btn-icon-text"
+          aria-pressed="true"
+          title="Bật/tắt hiệu ứng tuyết rơi"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+          </svg>
+          <span class="hide-sm">Tuyết rơi</span>
+        </button>
+
+        <button type="button" class="btn btn-christmas js-trigger-upload">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span>ADD YOUR PHOTOS</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section — Gorgeous even before any photos are uploaded -->
+    <section id="hero" class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="festive-pill">
+            <span class="pill-dot" aria-hidden="true"></span>
+            <span>Merry Christmas &amp; Warm Wishes</span>
+          </div>
+
+          <h1 class="hero-title">
+            Giáng Sinh An Lành<br />
+            <span class="text-gold-gradient">Trần Ngọc Bảo Châu</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            Một góc nhỏ mùa đông ấm áp với tuyết rơi dịu nhẹ, ánh đèn vàng lung linh và không gian
+            lưu giữ trọn vẹn những bức ảnh kỷ niệm đáng yêu nhất — riêng tư hoàn toàn trên chính thiết bị của bạn.
+          </p>
+
+          <div class="hero-cta-group">
+            <button type="button" class="btn btn-christmas btn-lg js-trigger-upload">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span>ADD YOUR PHOTOS</span>
+            </button>
+
+            <a href="#photo-gallery" class="btn btn-glass btn-lg">
+              <span>Khám Phá Gallery</span>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </a>
+
+            <a href="magic-tree.html" class="btn btn-magic-nav btn-lg">
+              <span aria-hidden="true">✦</span>
+              <span>MAGIC TREE 3D</span>
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-chip">
+              <span class="stat-value" id="heroPhotoCount">0</span>
+              <span class="stat-label">Ảnh kỷ niệm</span>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-value" id="heroStorageUsage">0 MB</span>
+              <span class="stat-label">Lưu cục bộ IndexedDB</span>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-value">100%</span>
+              <span class="stat-label">Riêng tư tại thiết bị</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Featured Photo Showcase / Christmas Empty State Frame -->
+        <div class="hero-showcase">
+          <div class="featured-frame christmas-glass-border" id="featuredFrame">
+            <div class="featured-frame__badge" id="featuredBadge">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              <span>Ảnh Đại Diện Giáng Sinh</span>
+            </div>
+
+            <!-- Empty state (shown when no photos exist; zero fake stock photos) -->
+            <div class="featured-empty" id="featuredEmptyState">
+              <div class="ornament-illustration" aria-hidden="true">
+                <svg viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <radialGradient id="glowGold" cx="50%" cy="45%" r="50%">
+                      <stop offset="0%" stop-color="#FFE28A" stop-opacity="0.45" />
+                      <stop offset="65%" stop-color="#E63946" stop-opacity="0.14" />
+                      <stop offset="100%" stop-color="#0A1220" stop-opacity="0" />
+                    </radialGradient>
+                    <linearGradient id="treeGrad" x1="130" y1="54" x2="130" y2="206" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#35A87D" />
+                      <stop offset="55%" stop-color="#196F52" />
+                      <stop offset="100%" stop-color="#0E4434" />
+                    </linearGradient>
+                    <linearGradient id="starGrad" x1="130" y1="24" x2="130" y2="58" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#FFF2B2" />
+                      <stop offset="100%" stop-color="#F5B82E" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="130" cy="130" r="112" fill="url(#glowGold)" />
+                  <circle cx="130" cy="130" r="96" stroke="rgba(255,217,125,0.28)" stroke-width="1.2" stroke-dasharray="4 6" />
+                  <!-- Twinkling stars -->
+                  <circle cx="64" cy="74" r="2.5" fill="#FFE28A" class="svg-twinkle" />
+                  <circle cx="198" cy="82" r="2" fill="#FFD166" class="svg-twinkle svg-twinkle-2" />
+                  <circle cx="76" cy="186" r="2" fill="#FF7B89" class="svg-twinkle svg-twinkle-3" />
+                  <circle cx="194" cy="176" r="2.5" fill="#FFE28A" class="svg-twinkle" />
+                  <!-- Tree Star -->
+                  <path d="M130 28L134.5 39.2L146.5 40L137.2 47.6L140.2 59.4L130 53L119.8 59.4L122.8 47.6L113.5 40L125.5 39.2L130 28Z" fill="url(#starGrad)" />
+                  <!-- Minimal Luxury Christmas Tree -->
+                  <path d="M130 58L162 106H98L130 58Z" fill="url(#treeGrad)" stroke="rgba(255,226,138,0.45)" stroke-width="1.2" />
+                  <path d="M130 88L178 148H82L130 88Z" fill="url(#treeGrad)" stroke="rgba(255,226,138,0.45)" stroke-width="1.2" />
+                  <path d="M130 124L192 194H68L130 124Z" fill="url(#treeGrad)" stroke="rgba(255,226,138,0.5)" stroke-width="1.2" />
+                  <!-- Tree Trunk -->
+                  <rect x="120" y="194" width="20" height="22" rx="4" fill="#6E472B" />
+                  <!-- Golden Garland Curves -->
+                  <path d="M108 98C122 106 138 106 152 98" stroke="#FFE28A" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+                  <path d="M94 140C118 152 142 152 166 140" stroke="#FFE28A" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+                  <path d="M82 182C112 196 148 196 178 182" stroke="#FFE28A" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+                  <!-- Festive Ornaments -->
+                  <circle cx="122" cy="92" r="4.5" fill="#E63946" />
+                  <circle cx="144" cy="126" r="5" fill="#F5C542" />
+                  <circle cx="110" cy="138" r="4.5" fill="#FF6B7A" />
+                  <circle cx="130" cy="164" r="5.5" fill="#E63946" />
+                  <circle cx="158" cy="174" r="4.5" fill="#FFE28A" />
+                  <circle cx="100" cy="176" r="4.5" fill="#F5C542" />
+                </svg>
+              </div>
+              <h2 class="featured-empty__title">Chưa có ảnh đại diện</h2>
+              <p class="featured-empty__desc">
+                Bạn vẫn có thể tận hưởng trọn vẹn không gian Giáng Sinh này ngay bây giờ, hoặc tải lên những bức ảnh yêu thích bất cứ lúc nào.
+              </p>
+              <button type="button" class="btn btn-gold-outline js-trigger-upload">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>Chọn ảnh đầu tiên</span>
+              </button>
+            </div>
+
+            <!-- Active Featured Photo State -->
+            <div class="featured-photo-view hidden" id="featuredPhotoView">
+              <div class="featured-photo-stage" id="featuredPhotoStage" role="button" tabindex="0" aria-label="Xem ảnh đại diện toàn màn hình">
+                <img id="featuredBackdropImg" class="featured-backdrop-img" alt="" aria-hidden="true" />
+                <img id="featuredMainImg" class="featured-main-img" alt="Ảnh đại diện chính" />
+              </div>
+              <div class="featured-photo-caption">
+                <div class="featured-caption-info">
+                  <strong id="featuredPhotoName">Ảnh Giáng Sinh</strong>
+                  <span id="featuredPhotoMeta"></span>
+                </div>
+                <button type="button" class="btn btn-glass btn-sm" id="featuredFullscreenBtn">
+                  Xem lớn
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Personal Photo Manager -->
+    <section id="photo-manager" class="section manager-section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+            </svg>
+            <span>Personal Photo Manager</span>
+          </div>
+          <h2 class="section-title">Quản Lý Ảnh Cá Nhân Mùa Giáng Sinh</h2>
+          <p class="section-desc">
+            Tải lên nhiều ảnh cùng lúc, xem trước, chọn ảnh đại diện chính và sắp xếp thứ tự hiển thị.
+            Mọi bức ảnh đều được lưu trực tiếp trong trình duyệt bằng IndexedDB — không gửi lên máy chủ.
+          </p>
+        </div>
+
+        <!-- Hidden shared file input -->
+        <input
+          type="file"
+          id="photoFileInput"
+          class="sr-only"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+          multiple
+        />
+
+        <!-- Christmas Frosted Glass Upload Zone -->
+        <div class="upload-zone christmas-glass-border" id="uploadDropZone" tabindex="0" role="region" aria-label="Khu vực kéo thả và tải ảnh lên">
+          <div class="upload-zone__sparkles" aria-hidden="true">
+            <span class="sparkle s1">✦</span>
+            <span class="sparkle s2">❄</span>
+            <span class="sparkle s3">✦</span>
+            <span class="sparkle s4">❄</span>
+          </div>
+
+          <div class="upload-zone__content">
+            <div class="upload-emblem" aria-hidden="true">
+              <div class="upload-emblem__ring"></div>
+              <svg class="upload-emblem__camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <svg class="upload-emblem__flake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+              </svg>
+            </div>
+
+            <h3 class="upload-zone__title">Kéo thả ảnh Giáng Sinh của bạn vào đây</h3>
+            <p class="upload-zone__subtitle">
+              Hoặc nhấn nút bên dưới để chọn nhiều ảnh cùng lúc từ thiết bị của bạn
+            </p>
+
+            <div class="upload-zone__actions">
+              <button type="button" class="btn btn-christmas btn-lg js-trigger-upload" id="mainAddPhotosBtn">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span>ADD YOUR PHOTOS</span>
+              </button>
+            </div>
+
+            <div class="upload-badges">
+              <span class="format-badge">JPG</span>
+              <span class="format-badge">JPEG</span>
+              <span class="format-badge">PNG</span>
+              <span class="format-badge">WEBP</span>
+              <span class="format-badge format-badge--soft">Hỗ trợ nhiều ảnh cùng lúc</span>
+              <span class="format-badge format-badge--soft">Tối ưu giữ nguyên sắc nét</span>
+            </div>
+          </div>
+
+          <div class="upload-drag-overlay" aria-hidden="true">
+            <div class="upload-drag-overlay__inner">
+              <svg class="icon icon-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+              </svg>
+              <span>Thả ảnh vào đây để xem trước ngay!</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload Preview Staging Panel (before confirming save to IndexedDB) -->
+        <div class="staging-panel glass-panel hidden" id="stagingPanel" aria-live="polite">
+          <div class="staging-header">
+            <div>
+              <h3 class="staging-title">
+                <span class="staging-dot"></span>
+                Xem trước ảnh trước khi lưu
+                <span class="pill-count" id="stagingCountBadge">0 ảnh</span>
+              </h3>
+              <p class="staging-sub" id="stagingSummary">
+                Kiểm tra lại ảnh, chọn ảnh đại diện hoặc loại bỏ ảnh không mong muốn trước khi xác nhận.
+              </p>
+            </div>
+            <div class="staging-actions">
+              <button type="button" class="btn btn-glass btn-sm js-trigger-upload">
+                + Chọn thêm ảnh
+              </button>
+              <button type="button" class="btn btn-danger-ghost btn-sm" id="clearStagingBtn">
+                Hủy hàng chờ
+              </button>
+              <button type="button" class="btn btn-christmas" id="confirmUploadBtn">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span id="confirmUploadLabel">Xác nhận lưu ảnh</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="staging-progress hidden" id="stagingProgress">
+            <div class="staging-progress__bar">
+              <div class="staging-progress__fill" id="stagingProgressFill"></div>
+            </div>
+            <span class="staging-progress__text" id="stagingProgressText">Đang xử lý ảnh...</span>
+          </div>
+
+          <div class="staging-grid" id="stagingGrid"></div>
+        </div>
+
+        <!-- Storage & Quick Reorder Deck -->
+        <div class="manager-dashboard glass-panel" id="managerDashboard">
+          <div class="manager-dashboard__top">
+            <div class="storage-info">
+              <div class="storage-info__header">
+                <span class="storage-title">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <ellipse cx="12" cy="5" rx="9" ry="3" />
+                    <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                  </svg>
+                  Kho lưu trữ cục bộ (IndexedDB)
+                </span>
+                <span class="storage-metrics" id="storageMetricsText">0 ảnh • 0 MB</span>
+              </div>
+              <div class="storage-bar">
+                <div class="storage-bar__fill" id="storageBarFill" style="width: 0%"></div>
+              </div>
+              <p class="storage-note">
+                Ảnh được lưu bền vững trên thiết bị và trình duyệt hiện tại (vẫn còn sau khi F5 hoặc mở lại trình duyệt), không tải lên máy chủ hay đồng bộ giữa nhiều thiết bị.
+              </p>
+            </div>
+
+            <div class="manager-quick-actions">
+              <span class="reorder-hint" id="managerHint">
+                Kéo thả thẻ ảnh hoặc dùng nút mũi tên để sắp xếp thứ tự
+              </span>
+            </div>
+          </div>
+
+          <!-- Compact Reorder Strip (shows saved photos for quick sorting/featured/delete) -->
+          <div class="manager-empty-strip" id="managerEmptyStrip">
+            <span class="manager-empty-strip__icon" aria-hidden="true">❄</span>
+            <span>Chưa có ảnh nào trong kho lưu trữ. Nhấn <strong>ADD YOUR PHOTOS</strong> bất cứ khi nào bạn sẵn sàng!</span>
+          </div>
+
+          <div class="manager-strip hidden" id="managerPhotoStrip" aria-label="Danh sách sắp xếp nhanh ảnh đã lưu"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Christmas Photo Gallery -->
+    <section id="photo-gallery" class="section gallery-section">
+      <!-- Dedicated Gentle Snowfall Layer inside Gallery -->
+      <canvas id="gallerySnowCanvas" class="snow-canvas snow-canvas--gallery" aria-hidden="true"></canvas>
+
+      <div class="container gallery-container">
+        <div class="gallery-header">
+          <div class="gallery-header__left">
+            <div class="section-kicker">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+              <span>Christmas Photo Gallery</span>
+            </div>
+            <h2 class="section-title">Bộ Sưu Tập Khoảnh Khắc Noel</h2>
+          </div>
+
+          <div class="gallery-toolbar">
+            <div class="gallery-counter" id="galleryTotalBadge">
+              <span class="gallery-counter__num" id="galleryTotalNum">0</span>
+              <span class="gallery-counter__text">ảnh trong bộ sưu tập</span>
+            </div>
+
+            <div class="gallery-controls">
+              <label class="sort-select-wrap" for="gallerySortSelect">
+                <span class="sr-only">Sắp xếp ảnh</span>
+                <select id="gallerySortSelect" class="sort-select">
+                  <option value="custom">Thứ tự tùy chỉnh</option>
+                  <option value="newest">Mới thêm trước</option>
+                  <option value="oldest">Cũ nhất trước</option>
+                </select>
+              </label>
+
+              <button type="button" class="btn btn-glass btn-sm" id="toggleReorderModeBtn" aria-pressed="false">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="17 1 21 5 17 9" />
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                  <polyline points="7 23 3 19 7 15" />
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                </svg>
+                <span>Sắp xếp</span>
+              </button>
+
+              <button type="button" class="btn btn-christmas btn-sm js-trigger-upload">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>ADD YOUR PHOTOS</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reorder Mode Notice Banner -->
+        <div class="reorder-banner hidden" id="reorderBanner">
+          <div class="reorder-banner__text">
+            <strong>Chế độ sắp xếp ảnh đang bật:</strong> Kéo thả trực tiếp các ảnh bên dưới hoặc nhấn nút <strong>← / →</strong> trên từng ảnh để đổi vị trí. Thay đổi được lưu tự động!
+          </div>
+          <button type="button" class="btn btn-gold-outline btn-sm" id="doneReorderBtn">Xong</button>
+        </div>
+
+        <!-- Christmas Empty State for Gallery (No Fake Photos) -->
+        <div class="gallery-empty christmas-glass-border" id="galleryEmptyState">
+          <div class="gallery-empty__art" aria-hidden="true">
+            <svg viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="80" cy="80" r="68" stroke="rgba(245, 197, 66, 0.35)" stroke-width="1.5" stroke-dasharray="5 6" />
+              <circle cx="80" cy="80" r="52" fill="rgba(230, 57, 70, 0.08)" stroke="rgba(230, 57, 70, 0.35)" stroke-width="1.5" />
+              <!-- Snowflake wreath crest -->
+              <g stroke="#FFE28A" stroke-width="2.2" stroke-linecap="round">
+                <line x1="80" y1="42" x2="80" y2="118" />
+                <line x1="42" y1="80" x2="118" y2="80" />
+                <line x1="53" y1="53" x2="107" y2="107" />
+                <line x1="107" y1="53" x2="53" y2="107" />
+                <polyline points="73 50 80 57 87 50" />
+                <polyline points="73 110 80 103 87 110" />
+                <polyline points="50 73 57 80 50 87" />
+                <polyline points="110 73 103 80 110 87" />
+              </g>
+              <circle cx="80" cy="80" r="9" fill="#E63946" stroke="#FFE28A" stroke-width="2" />
+            </svg>
+          </div>
+          <h3 class="gallery-empty__title">Bộ sưu tập Noel đang chờ khoảnh khắc đầu tiên</h3>
+          <p class="gallery-empty__desc">
+            Không sử dụng ảnh mẫu thay thế — khu vực trưng bày này dành trọn cho những bức ảnh cá nhân thật sự của bạn.
+            Mỗi bức ảnh sau khi thêm sẽ hiển thị sắc nét đúng tỷ lệ nguyên bản theo bố cục Masonry lung linh.
+          </p>
+          <button type="button" class="btn btn-christmas btn-lg js-trigger-upload">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span>ADD YOUR PHOTOS</span>
+          </button>
+        </div>
+
+        <!-- Masonry Grid Container -->
+        <div class="masonry-grid hidden" id="masonryGrid" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-star" aria-hidden="true">✦</span>
+        <span>Giáng Sinh An Lành — Trần Ngọc Bảo Châu</span>
+      </div>
+      <p class="footer-note">
+        Hệ thống lưu ảnh cục bộ bằng IndexedDB trên trình duyệt &amp; thiết bị hiện tại. Ảnh hoàn toàn riêng tư và không đồng bộ giữa các thiết bị khác.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Fullscreen Lightbox Modal -->
+  <div
+    class="lightbox hidden"
+    id="lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Xem ảnh toàn màn hình"
+  >
+    <div class="lightbox__backdrop" id="lightboxBackdrop"></div>
+
+    <div class="lightbox__topbar">
+      <div class="lightbox__counter" id="lightboxCounter">1 / 1</div>
+      <div class="lightbox__top-actions">
+        <button type="button" class="btn btn-glass btn-sm" id="lightboxFeaturedBtn" title="Đặt làm ảnh đại diện chính">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+          <span id="lightboxFeaturedText">Đặt làm ảnh đại diện</span>
+        </button>
+
+        <button type="button" class="btn btn-danger-ghost btn-sm" id="lightboxDeleteBtn" title="Xóa ảnh này">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6M14 11v6" />
+          </svg>
+          <span class="hide-sm">Xóa</span>
+        </button>
+
+        <button type="button" class="lightbox__close" id="lightboxCloseBtn" aria-label="Đóng (ESC)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="lightbox__stage" id="lightboxStage">
+      <button type="button" class="lightbox__nav lightbox__nav--prev" id="lightboxPrevBtn" aria-label="Ảnh trước">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+
+      <div class="lightbox__img-wrap" id="lightboxImgWrap">
+        <img id="lightboxImg" class="lightbox__img" alt="" draggable="false" />
+      </div>
+
+      <button type="button" class="lightbox__nav lightbox__nav--next" id="lightboxNextBtn" aria-label="Ảnh tiếp theo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="lightbox__bottombar">
+      <div class="lightbox__caption">
+        <strong id="lightboxTitle"></strong>
+        <span id="lightboxMeta"></span>
+      </div>
+      <div class="lightbox__hints">
+        <span>← → Chuyển ảnh</span>
+        <span>•</span>
+        <span>Vuốt trên điện thoại</span>
+        <span>•</span>
+        <span>ESC để đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Christmas Glass Confirmation Modal -->
+  <div class="modal hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal__backdrop" id="confirmModalBackdrop"></div>
+    <div class="modal__card christmas-glass-border">
+      <div class="modal__icon" aria-hidden="true">❄</div>
+      <h3 class="modal__title" id="confirmModalTitle">Xóa ảnh khỏi bộ sưu tập?</h3>
+      <p class="modal__desc" id="confirmModalDesc">
+        Bức ảnh này sẽ được xóa vĩnh viễn khỏi bộ nhớ IndexedDB trên trình duyệt hiện tại.
+      </p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn-glass" id="confirmCancelBtn">Hủy bỏ</button>
+        <button type="button" class="btn btn-danger" id="confirmOkBtn">Xóa ảnh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Christmas Music Box Player -->
+  <aside class="music-widget christmas-glass-border" id="christmasMusicWidget" aria-label="Trình phát nhạc Giáng Sinh">
+    <div class="music-widget__main">
+      <button type="button" id="musicPlayBtn" class="music-play-btn" aria-pressed="false" title="Phát nhạc Noel">▶</button>
+
+      <div class="music-meta">
+        <div class="music-meta__top">
+          <div class="music-eq" aria-hidden="true"><span></span><span></span><span></span></div>
+          <strong class="music-title" id="musicTrackTitle">Jingle Bells</strong>
+        </div>
+        <span class="music-sub" id="musicTrackSub">Celesta &amp; Sleigh Bells</span>
+      </div>
+
+      <div class="music-controls">
+        <button type="button" id="musicPrevBtn" class="music-icon-btn" title="Bài trước" aria-label="Bài trước">‹</button>
+        <button type="button" id="musicNextBtn" class="music-icon-btn" title="Bài tiếp theo" aria-label="Bài tiếp theo">›</button>
+        <button type="button" id="musicExpandBtn" class="music-icon-btn" title="Danh sách nhạc &amp; âm lượng" aria-label="Mở danh sách nhạc">☰</button>
+      </div>
+    </div>
+
+    <div class="music-widget__drawer hidden" id="musicDrawer">
+      <div class="music-track-list" id="musicTrackList"></div>
+      <div class="music-drawer__bottom">
+        <label class="music-volume">
+          <span aria-hidden="true">🔊</span>
+          <input type="range" id="musicVolumeSlider" min="0" max="100" value="65" aria-label="Âm lượng nhạc Noel" />
+        </label>
+        <button type="button" id="musicUploadBtn" class="btn btn-glass btn-sm" title="Chọn tệp nhạc MP3 từ máy">+ MP3</button>
+        <input type="file" id="musicFileInput" class="sr-only" accept="audio/*" />
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Scripts (classic order so it works seamlessly on both localhost and file://) -->
+  <script src="js/db.js"></script>
+  <script src="js/imageOptimizer.js"></script>
+  <script src="js/snow.js"></script>
+  <script src="js/lightbox.js"></script>
+  <script src="js/christmasMusic.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
