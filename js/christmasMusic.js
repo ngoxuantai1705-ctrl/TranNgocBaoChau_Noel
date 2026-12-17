@@ -142,6 +142,7 @@
       const saved = this.loadPrefs();
       this.trackIndex = saved.trackIndex || 0;
       this.volume = typeof saved.volume === 'number' ? saved.volume : 0.65;
+      this.wantsPlaying = Boolean(saved.wantsPlaying);
       this.isPlaying = false;
       this.mode = 'synth'; // 'synth' | 'custom'
 
@@ -176,7 +177,11 @@
       try {
         global.localStorage.setItem(
           PREFS_KEY,
-          JSON.stringify({ trackIndex: this.trackIndex, volume: this.volume })
+          JSON.stringify({
+            trackIndex: this.trackIndex,
+            volume: this.volume,
+            wantsPlaying: this.wantsPlaying,
+          })
         );
       } catch (_) {}
     }
@@ -392,6 +397,9 @@
     }
 
     play() {
+      this.wantsPlaying = true;
+      this.savePrefs();
+
       if (this.mode === 'custom' && this.customAudioEl) {
         this.customAudioEl.volume = this.volume;
         this.customAudioEl
@@ -415,7 +423,11 @@
       this.emit();
     }
 
-    pause() {
+    pause(preserveIntent = false) {
+      if (!preserveIntent) {
+        this.wantsPlaying = false;
+        this.savePrefs();
+      }
       this.isPlaying = false;
       if (this.schedulerTimer) {
         global.clearInterval(this.schedulerTimer);
@@ -425,6 +437,36 @@
         this.customAudioEl.pause();
       }
       this.emit();
+    }
+
+    resumeIfWanted() {
+      if (!this.wantsPlaying || this.isPlaying) return;
+      const ctx = this.ensureAudioGraph();
+      if (!ctx) return;
+
+      const startNow = () => {
+        if (!this.wantsPlaying || this.isPlaying) return;
+        this.play();
+      };
+
+      if (ctx.state === 'running') {
+        startNow();
+      } else {
+        ctx.resume().then(() => {
+          if (ctx.state === 'running') startNow();
+        }).catch(() => {});
+
+        // If browser requires a user gesture on the new page, resume instantaneously on first touch/click/key!
+        const unlock = () => {
+          global.removeEventListener('pointerdown', unlock, true);
+          global.removeEventListener('keydown', unlock, true);
+          if (this.wantsPlaying && !this.isPlaying) {
+            this.play();
+          }
+        };
+        global.addEventListener('pointerdown', unlock, true);
+        global.addEventListener('keydown', unlock, true);
+      }
     }
 
     toggle() {
@@ -565,7 +607,11 @@
       }
     });
 
-    global.addEventListener('pagehide', () => player.pause());
+    // Auto-resume music smoothly when navigating from index.html <-> magic-tree.html!
+    player.resumeIfWanted();
+
+    // Stop audio cleanly on page exit WITHOUT erasing wantsPlaying so the next page resumes it!
+    global.addEventListener('pagehide', () => player.pause(true));
   }
 
   global.ChristmasMusic = {

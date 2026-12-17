@@ -91,9 +91,9 @@
         <span class="hide-md">Cử chỉ</span>
       </button>
 
-      <button type="button" id="magicMusicToggleBtn" class="magic-btn magic-btn--glass magic-btn--sm" title="Mở trình phát nhạc Giáng Sinh">
+      <button type="button" id="magicMusicToggleBtn" class="magic-btn magic-btn--glass magic-btn--sm" aria-pressed="false" title="Bật/tắt nhạc Giáng Sinh">
         <span aria-hidden="true">♫</span>
-        <span class="hide-sm">Nhạc Noel</span>
+        <span class="hide-xs">Nhạc Noel</span>
       </button>
 
       <button type="button" id="toggleSoundBtn" class="magic-btn magic-btn--glass magic-btn--sm" aria-pressed="true" title="Bật/tắt âm thanh hiệu ứng phép thuật">
@@ -379,6 +379,9 @@
     </div>
   </div>
 
+  <!-- Crisp Native-<img> 3D Orbiting Christmas Polaroid Photo Layer (never blocks the tree, 100% original sharpness!) -->
+  <div id="orbitingPhotosLayer" class="orbit-photos-layer" aria-label="Ảnh kỷ niệm bay quanh cây thông"></div>
+
   <!-- Empty Photos Notice Pill (shown when 1-Finger Photo Mode is active with 0 uploaded photos) -->
   <div id="emptyPhotosPill" class="empty-photos-pill neon-glass hidden" role="status" aria-live="polite">
     <span class="empty-photos-pill__icon" aria-hidden="true">❄</span>
@@ -403,32 +406,36 @@
     </div>
   </div>
 
-  <!-- Floating Christmas Music Box Popover (Magic Tree) -->
-  <aside id="magicMusicPopover" class="magic-music-popover neon-glass hidden" aria-label="Trình phát nhạc Giáng Sinh">
-    <div class="magic-music-popover__head">
-      <div>
-        <span class="modal-kicker">CHRISTMAS MUSIC BOX</span>
-        <strong id="magicMusicTitle" class="magic-music-title">Jingle Bells</strong>
+  <!-- Always-Visible Bottom-Left Christmas Music Box Player (Magic Tree Page) -->
+  <aside id="magicMusicWidget" class="magic-music-widget neon-glass" aria-label="Trình phát nhạc Giáng Sinh">
+    <div id="magicMusicDrawer" class="magic-music-drawer hidden">
+      <div id="magicMusicTrackList" class="magic-music-tracks"></div>
+      <div class="magic-music-footer">
+        <label class="magic-music-vol">
+          <span aria-hidden="true">🔊</span>
+          <input type="range" id="magicMusicVol" min="0" max="100" value="65" aria-label="Âm lượng nhạc Giáng Sinh" />
+        </label>
+        <button type="button" id="magicMusicUploadBtn" class="magic-btn magic-btn--glass magic-btn--xs" title="Chọn tệp nhạc MP3 từ máy">+ MP3</button>
+        <input type="file" id="magicMusicFileInput" class="sr-only" accept="audio/*" />
+      </div>
+    </div>
+
+    <div class="magic-music-bar">
+      <button type="button" id="magicMusicPlayBtn" class="magic-music-play" aria-pressed="false" title="Phát nhạc Noel">▶</button>
+
+      <div class="magic-music-meta">
+        <div class="magic-music-meta__top">
+          <div class="magic-music-eq" aria-hidden="true"><span></span><span></span><span></span></div>
+          <strong id="magicMusicTitle" class="magic-music-title">Jingle Bells</strong>
+        </div>
         <span id="magicMusicSub" class="magic-music-sub">Celesta &amp; Sleigh Bells</span>
       </div>
-      <button type="button" id="closeMagicMusicBtn" class="icon-close-btn" aria-label="Đóng bảng nhạc">×</button>
-    </div>
 
-    <div class="magic-music-controls">
-      <button type="button" id="magicMusicPrevBtn" class="magic-btn magic-btn--glass magic-btn--xs" title="Bài trước">‹ Trước</button>
-      <button type="button" id="magicMusicPlayBtn" class="magic-btn magic-btn--gold magic-btn--sm" aria-pressed="false">▶</button>
-      <button type="button" id="magicMusicNextBtn" class="magic-btn magic-btn--glass magic-btn--xs" title="Bài tiếp">Tiếp ›</button>
-    </div>
-
-    <div id="magicMusicTrackList" class="magic-music-tracks"></div>
-
-    <div class="magic-music-footer">
-      <label class="magic-music-vol">
-        <span aria-hidden="true">🔊</span>
-        <input type="range" id="magicMusicVol" min="0" max="100" value="65" aria-label="Âm lượng nhạc Giáng Sinh" />
-      </label>
-      <button type="button" id="magicMusicUploadBtn" class="magic-btn magic-btn--glass magic-btn--xs">+ MP3</button>
-      <input type="file" id="magicMusicFileInput" class="sr-only" accept="audio/*" />
+      <div class="magic-music-btns">
+        <button type="button" id="magicMusicPrevBtn" class="magic-music-mini" title="Bài trước" aria-label="Bài trước">‹</button>
+        <button type="button" id="magicMusicNextBtn" class="magic-music-mini" title="Bài tiếp theo" aria-label="Bài tiếp theo">›</button>
+        <button type="button" id="magicMusicExpandBtn" class="magic-music-mini" title="Chọn bài hát &amp; âm lượng" aria-label="Mở danh sách nhạc">☰</button>
+      </div>
     </div>
   </aside>
 

@@ -252,22 +252,23 @@
   }
 
   function createFramedPhotoCanvas(img, caption, isFeatured) {
-    const natW = img.naturalWidth || img.width || 600;
-    const natH = img.naturalHeight || img.height || 600;
+    const natW = img.naturalWidth || img.width || 1024;
+    const natH = img.naturalHeight || img.height || 1024;
     const ratio = natW / natH;
 
-    // Fit photo inside 420x420 preserving EXACT aspect ratio (zero crop, zero distortion!)
+    // High-resolution 1024px frame preserving EXACT natural aspect ratio (zero blur, zero crop!)
+    const maxPhotoSide = Math.min(1024, Math.max(680, Math.max(natW, natH)));
     let photoW, photoH;
     if (ratio >= 1) {
-      photoW = 420;
-      photoH = Math.max(160, Math.round(420 / ratio));
+      photoW = maxPhotoSide;
+      photoH = Math.max(320, Math.round(maxPhotoSide / ratio));
     } else {
-      photoH = 420;
-      photoW = Math.max(160, Math.round(420 * ratio));
+      photoH = maxPhotoSide;
+      photoW = Math.max(320, Math.round(maxPhotoSide * ratio));
     }
 
-    const pad = 22;
-    const footerH = 54;
+    const pad = Math.round(maxPhotoSide * 0.042);
+    const footerH = Math.round(maxPhotoSide * 0.11);
     const totalW = photoW + pad * 2;
     const totalH = photoH + pad + footerH;
 
@@ -275,9 +276,11 @@
     c.width = totalW;
     c.height = totalH;
     const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     // Rounded Christmas velvet-glass Polaroid frame
-    const r = 20;
+    const r = Math.round(maxPhotoSide * 0.04);
     ctx.beginPath();
     ctx.moveTo(r, 0);
     ctx.lineTo(totalW - r, 0);
@@ -302,10 +305,10 @@
     borderGrad.addColorStop(0.5, '#ff3b5c');
     borderGrad.addColorStop(1, '#ffd740');
     ctx.strokeStyle = borderGrad;
-    ctx.lineWidth = 7;
+    ctx.lineWidth = Math.max(8, Math.round(maxPhotoSide * 0.014));
     ctx.stroke();
 
-    // Draw actual user photo at exact natural aspect ratio
+    // Draw original photo with highest quality resampling at exact aspect ratio
     ctx.save();
     ctx.beginPath();
     ctx.rect(pad, pad, photoW, photoH);
@@ -313,28 +316,26 @@
     ctx.drawImage(img, pad, pad, photoW, photoH);
     ctx.restore();
 
-    // Thin inner golden mat line around photo
     ctx.strokeStyle = 'rgba(255, 224, 130, 0.55)';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.strokeRect(pad, pad, photoW, photoH);
 
-    // Featured golden star badge
     if (isFeatured) {
-      ctx.fillStyle = 'rgba(255, 215, 64, 0.94)';
+      const badgeR = Math.round(maxPhotoSide * 0.032);
+      ctx.fillStyle = 'rgba(255, 215, 64, 0.96)';
       ctx.beginPath();
-      ctx.arc(totalW - pad - 18, pad + 18, 15, 0, Math.PI * 2);
+      ctx.arc(totalW - pad - badgeR * 1.2, pad + badgeR * 1.2, badgeR, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#1b0d06';
-      ctx.font = 'bold 18px sans-serif';
+      ctx.font = `bold ${Math.round(badgeR * 1.2)}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('★', totalW - pad - 18, pad + 19);
+      ctx.fillText('★', totalW - pad - badgeR * 1.2, pad + badgeR * 1.25);
     }
 
-    // Caption text on bottom Polaroid strip
     const label = (caption || 'Kỷ niệm Giáng Sinh').slice(0, 28);
     ctx.fillStyle = '#fff5d6';
-    ctx.font = '600 20px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.font = `600 ${Math.round(footerH * 0.42)}px "Be Vietnam Pro", -apple-system, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`❄ ${label}`, totalW / 2, pad + photoH + footerH / 2 + 2);
@@ -1398,83 +1399,21 @@
     }
 
     setPhotos(photoItems) {
-      const THREE = this.THREE;
-      // Clean up old photo frame textures & meshes
-      for (const entry of this.photoEntries) {
-        if (entry.texture) entry.texture.dispose();
-        if (entry.mesh && entry.mesh.geometry) entry.mesh.geometry.dispose();
-        if (entry.material) entry.material.dispose();
-      }
-      while (this.photoGroup.children.length > 0) {
-        this.photoGroup.remove(this.photoGroup.children[0]);
-      }
-      this.photoEntries = [];
-
+      // Orbit geometry metadata for crisp native <img> 3D Polaroid cards rendered in sync with worldRig
       const items = Array.isArray(photoItems) ? photoItems.slice(0, 18) : [];
       const total = Math.max(1, items.length);
-
-      items.forEach((photo, idx) => {
-        const img = new Image();
-        img.onload = () => {
-          if (this.disposed) return;
-          const framed = createFramedPhotoCanvas(img, photo.name, photo.isFeatured);
-          const tex = new THREE.CanvasTexture(framed.canvas);
-          tex.needsUpdate = true;
-
-          const baseH = 3.05;
-          const baseW = Math.min(4.2, Math.max(1.8, baseH * framed.aspect));
-
-          const geo = new THREE.PlaneGeometry(baseW, baseH);
-          const mat = new THREE.MeshBasicMaterial({
-            map: tex,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0,
-          });
-          const mesh = new THREE.Mesh(geo, mat);
-          mesh.userData.photoId = photo.id;
-
-          const group = new THREE.Group();
-          group.add(mesh);
-
-          // Soft warm golden glow behind floating Polaroid card
-          const halo = new THREE.Sprite(
-            new THREE.SpriteMaterial({
-              map: this.glowTexture,
-              color: photo.isFeatured ? 0xffd740 : 0xff6b8b,
-              transparent: true,
-              opacity: 0,
-              blending: THREE.AdditiveBlending,
-              depthWrite: false,
-            })
-          );
-          halo.scale.set(baseW * 1.48, baseH * 1.48, 1);
-          halo.position.z = -0.08;
-          group.add(halo);
-
-          // Distribute around the Christmas Tree in a balanced floating memory ring
-          const ringAngle = (idx / total) * Math.PI * 2;
-          const ringRadius = total <= 4 ? 6.4 : 7.3;
-          const targetY = 0.8 + Math.sin(ringAngle * 2) * 1.35 + (total > 8 ? ((idx % 2) * 2.1 - 1.0) : 0);
-
-          group.position.set(0, 1.0, 0);
-          group.scale.setScalar(0.01);
-          this.photoGroup.add(group);
-
-          this.photoEntries.push({
-            photo,
-            group,
-            mesh,
-            material: mat,
-            texture: tex,
-            halo,
-            ringAngle,
-            ringRadius,
-            targetY,
-            phase: idx * 0.9,
-          });
+      this.photoOrbitItems = items.map((photo, idx) => {
+        const ringAngle = (idx / total) * Math.PI * 2;
+        const ringRadius = total <= 4 ? 7.6 : 8.4;
+        // Spread gently around the sides & upper/lower flanks so the Christmas tree stays clearly visible!
+        const targetY = 0.8 + Math.sin(ringAngle * 2 + 0.6) * 2.1 + (total > 8 ? ((idx % 2) * 2.2 - 1.1) : 0);
+        return {
+          photo,
+          ringAngle,
+          ringRadius,
+          targetY,
+          phase: idx * 0.9,
         };
-        img.src = photo.url;
       });
     }
 
@@ -1487,20 +1426,49 @@
       this.targetPhotoShowcase = next;
     }
 
-    pickPhotoAtScreen(clientX, clientY) {
-      if (this.photoShowcaseProgress < 0.35 || this.photoEntries.length === 0) return null;
-      const THREE = this.THREE;
-      const rect = this.renderer.domElement.getBoundingClientRect();
-      const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
-      const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
-      this.raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), this.camera);
-      const hits = this.raycaster.intersectObjects(
-        this.photoEntries.map((e) => e.mesh),
-        false
-      );
-      if (hits.length > 0 && hits[0].object.userData.photoId) {
-        return this.photoEntries.find((e) => e.photo.id === hits[0].object.userData.photoId) || null;
+    getProjectedPhotoRing() {
+      const prog = this.photoShowcaseProgress || 0;
+      if (prog < 0.015 || !Array.isArray(this.photoOrbitItems) || this.photoOrbitItems.length === 0) {
+        return [];
       }
+      const THREE = this.THREE;
+      const ease = 1 - Math.pow(1 - prog, 3);
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      const v = new THREE.Vector3();
+      const out = [];
+
+      for (const item of this.photoOrbitItems) {
+        const ang = item.ringAngle + this.time * 0.22;
+        const r = item.ringRadius * ease;
+        const bob = Math.sin(this.time * 1.9 + item.phase) * 0.22;
+
+        // Compute world position inside worldRig (inherits tree rotation & zoom scale!)
+        v.set(Math.cos(ang) * r, 0.8 + (item.targetY - 0.8) * ease + bob, Math.sin(ang) * r);
+        v.applyMatrix4(this.worldRig.matrixWorld);
+        const worldZ = v.z;
+
+        v.project(this.camera);
+        if (v.z > 1) continue;
+
+        const sx = (v.x * 0.5 + 0.5) * rect.width;
+        const sy = (-v.y * 0.5 + 0.5) * rect.height;
+        // Smooth perspective scale based on depth around tree
+        const depthFactor = Math.max(0.56, Math.min(1.22, (worldZ + 12.0) / 17.5));
+
+        out.push({
+          id: item.photo.id,
+          sx,
+          sy,
+          scale: ease * depthFactor * Math.max(0.78, Math.min(1.25, this.currentScale)),
+          opacity: Math.min(1, prog * 1.2) * (worldZ < -1.5 ? 0.45 : worldZ < 0.5 ? 0.78 : 1.0),
+          zIndex: Math.round(50 + worldZ * 4),
+          isBehindTree: worldZ < -1.2,
+        });
+      }
+      return out;
+    }
+
+    pickPhotoAtScreen() {
       return null;
     }
 
@@ -1886,35 +1854,8 @@
         g.innerGlow.scale.setScalar(1.8 + this.giftsOpenProgress * 2.2);
       }
 
-      // Animate Floating 3D Christmas Photo Frames (bloom out when raising 1 finger!)
-      const pProg = this.photoShowcaseProgress;
-      this.photoGroup.visible = pProg > 0.02;
-      if (pProg > 0.02) {
-        const ease = 1 - Math.pow(1 - pProg, 3);
-        const camWorldPos = this.camera.position;
-        const tempWorld = new THREE.Vector3();
-
-        for (const entry of this.photoEntries) {
-          const ang = entry.ringAngle + this.time * 0.14;
-          const r = entry.ringRadius * ease;
-          const bob = Math.sin(this.time * 1.9 + entry.phase) * 0.22;
-
-          entry.group.position.set(
-            Math.cos(ang) * r,
-            1.0 + (entry.targetY - 1.0) * ease + bob,
-            Math.sin(ang) * r
-          );
-
-          // Always face smoothly toward the camera so user reads every photo cleanly
-          entry.group.lookAt(camWorldPos);
-          entry.group.getWorldPosition(tempWorld);
-          const frontBoost = tempWorld.z > 2.5 ? 1.0 + Math.min(0.24, (tempWorld.z - 2.5) * 0.045) : 1.0;
-
-          entry.group.scale.setScalar(Math.max(0.01, ease * frontBoost));
-          entry.material.opacity = Math.min(1, pProg * 1.2);
-          entry.halo.material.opacity = Math.min(0.45, pProg * 0.45);
-        }
-      }
+      // Keep 3D WebGL photoGroup hidden since crisp native <img> Polaroids render in exact 3D sync above canvas
+      if (this.photoGroup) this.photoGroup.visible = false;
 
       const snowPos = this.snowPoints.geometry.attributes.position;
       const sArr = snowPos.array;
@@ -2366,34 +2307,13 @@
     }
 
     setPhotos(photoItems) {
-      this.photoEntries = [];
       const items = Array.isArray(photoItems) ? photoItems.slice(0, 18) : [];
       const total = Math.max(1, items.length);
-
-      items.forEach((photo, idx) => {
-        const img = new Image();
-        img.onload = () => {
-          if (this.disposed) return;
-          const framed = createFramedPhotoCanvas(img, photo.name, photo.isFeatured);
-          const ringAngle = (idx / total) * Math.PI * 2;
-          const ringRadius = total <= 4 ? 6.4 : 7.3;
-          const targetY = 0.8 + Math.sin(ringAngle * 2) * 1.35 + (total > 8 ? ((idx % 2) * 2.0 - 1.0) : 0);
-
-          this.photoEntries.push({
-            photo,
-            canvas: framed.canvas,
-            aspect: framed.aspect,
-            ringAngle,
-            ringRadius,
-            targetY,
-            phase: idx * 0.9,
-            sx: 0,
-            sy: 0,
-            sw: 0,
-            sh: 0,
-          });
-        };
-        img.src = photo.url;
+      this.photoOrbitItems = items.map((photo, idx) => {
+        const ringAngle = (idx / total) * Math.PI * 2;
+        const ringRadius = total <= 4 ? 7.6 : 8.4;
+        const targetY = 0.8 + Math.sin(ringAngle * 2 + 0.6) * 2.1 + (total > 8 ? ((idx % 2) * 2.2 - 1.1) : 0);
+        return { photo, ringAngle, ringRadius, targetY, phase: idx * 0.9 };
       });
     }
 
@@ -2406,23 +2326,40 @@
       this.targetPhotoShowcase = next;
     }
 
-    pickPhotoAtScreen(clientX, clientY) {
-      if (this.photoShowcaseProgress < 0.35 || this.photoEntries.length === 0) return null;
-      const rect = this.canvas.getBoundingClientRect();
-      const px = clientX - rect.left;
-      const py = clientY - rect.top;
-      // Check front-most photo first
-      for (let i = this.photoEntries.length - 1; i >= 0; i--) {
-        const e = this.photoEntries[i];
-        if (
-          px >= e.sx - e.sw * 0.5 &&
-          px <= e.sx + e.sw * 0.5 &&
-          py >= e.sy - e.sh * 0.5 &&
-          py <= e.sy + e.sh * 0.5
-        ) {
-          return e;
-        }
+    getProjectedPhotoRing() {
+      const prog = this.photoShowcaseProgress || 0;
+      if (prog < 0.015 || !Array.isArray(this.photoOrbitItems) || this.photoOrbitItems.length === 0) {
+        return [];
       }
+      const ease = 1 - Math.pow(1 - prog, 3);
+      const out = [];
+
+      for (const item of this.photoOrbitItems) {
+        const ang = item.ringAngle + this.time * 0.22;
+        const r = item.ringRadius * ease;
+        const bob = Math.sin(this.time * 1.9 + item.phase) * 0.22;
+        const px3 = Math.cos(ang) * r;
+        const py3 = 0.8 + (item.targetY - 0.8) * ease + bob;
+        const pz3 = Math.sin(ang) * r;
+
+        const p = this.project(px3, py3, pz3);
+        if (!p) continue;
+
+        const depthFactor = Math.max(0.56, Math.min(1.22, (p.rz + 12.0) / 17.5));
+        out.push({
+          id: item.photo.id,
+          sx: p.x,
+          sy: p.y,
+          scale: ease * depthFactor * Math.max(0.78, Math.min(1.25, this.currentScale)),
+          opacity: Math.min(1, prog * 1.2) * (p.rz < -1.5 ? 0.45 : p.rz < 0.5 ? 0.78 : 1.0),
+          zIndex: Math.round(50 + p.rz * 4),
+          isBehindTree: p.rz < -1.2,
+        });
+      }
+      return out;
+    }
+
+    pickPhotoAtScreen() {
       return null;
     }
 
@@ -3183,49 +3120,6 @@
         this.draw5PointStar(ctx, starP.x, starP.y, sr, sr * 0.42);
         ctx.fill();
         ctx.stroke();
-      }
-
-      // ---------- FLOATING 3D CHRISTMAS PHOTO FRAMES (Bloom out on 1 Finger!) ----------
-      if (this.photoShowcaseProgress > 0.02 && this.photoEntries.length > 0) {
-        const ease = 1 - Math.pow(1 - this.photoShowcaseProgress, 3);
-        const projectedPhotos = [];
-
-        for (const entry of this.photoEntries) {
-          const ang = entry.ringAngle + this.time * 0.14;
-          const r = entry.ringRadius * ease;
-          const bob = Math.sin(this.time * 1.9 + entry.phase) * 0.22;
-          const px3 = Math.cos(ang) * r;
-          const py3 = 1.0 + (entry.targetY - 1.0) * ease + bob;
-          const pz3 = Math.sin(ang) * r;
-
-          const p = this.project(px3, py3, pz3);
-          if (p) projectedPhotos.push({ entry, p });
-        }
-
-        // Painter-sort back-to-front so front memories cleanly overlap back ones!
-        projectedPhotos.sort((a, b) => b.p.depth - a.p.depth);
-
-        ctx.save();
-        for (const { entry, p } of projectedPhotos) {
-          const frontBoost = p.rz > 2.2 ? 1.0 + Math.min(0.24, (p.rz - 2.2) * 0.045) : 1.0;
-          const drawH = 3.1 * p.scale * ease * frontBoost;
-          const drawW = Math.min(drawH * 1.4, Math.max(drawH * 0.62, drawH * entry.aspect));
-
-          entry.sx = p.x;
-          entry.sy = p.y;
-          entry.sw = drawW;
-          entry.sh = drawH;
-
-          // Warm golden-crimson aura behind card
-          ctx.globalAlpha = Math.min(0.42, this.photoShowcaseProgress * 0.42);
-          ctx.shadowColor = entry.photo.isFeatured ? '#ffd740' : '#ff4d79';
-          ctx.shadowBlur = 22;
-
-          ctx.globalAlpha = Math.min(1, this.photoShowcaseProgress * 1.15);
-          ctx.drawImage(entry.canvas, p.x - drawW * 0.5, p.y - drawH * 0.5, drawW, drawH);
-          ctx.shadowBlur = 0;
-        }
-        ctx.restore();
       }
 
       // ---------- SHOOTING STARS, SHOCKWAVES & FIREWORKS ----------

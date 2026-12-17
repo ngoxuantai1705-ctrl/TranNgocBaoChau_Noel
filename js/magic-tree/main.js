@@ -35,6 +35,7 @@
     wishes: [],
     photos: [],
     photoUrls: new Map(),
+    orbitCardEls: new Map(),
     photosActive: false,
     photosOpenedByGesture: false,
     oneFingerReleaseSince: 0,
@@ -114,6 +115,7 @@
     dom.dockPhotoCount = document.getElementById('dockPhotoCount');
     dom.emptyPhotosPill = document.getElementById('emptyPhotosPill');
     dom.closeEmptyPhotosBtn = document.getElementById('closeEmptyPhotosBtn');
+    dom.orbitingPhotosLayer = document.getElementById('orbitingPhotosLayer');
     dom.treePhotoLightbox = document.getElementById('treePhotoLightbox');
     dom.treePhotoLightboxImg = document.getElementById('treePhotoLightboxImg');
     dom.treePhotoLightboxTitle = document.getElementById('treePhotoLightboxTitle');
@@ -313,8 +315,83 @@
       if (scene3D && typeof scene3D.setPhotos === 'function') {
         scene3D.setPhotos(items);
       }
+      buildOrbitingPhotoCards(items);
     } catch (_) {
       // IndexedDB may be unavailable in restricted private contexts
+    }
+  }
+
+  /**
+   * Builds real native <img> Christmas Polaroid DOM cards so every floating photo
+   * orbiting the Christmas Tree renders at 100% Retina original sharpness without blocking the tree!
+   */
+  function buildOrbitingPhotoCards(items) {
+    if (!dom.orbitingPhotosLayer) return;
+    dom.orbitingPhotosLayer.innerHTML = '';
+    state.orbitCardEls.clear();
+
+    const list = Array.isArray(items) ? items.slice(0, 18) : [];
+    for (const photo of list) {
+      const card = document.createElement('div');
+      card.className = `orbit-photo-card${photo.isFeatured ? ' is-featured' : ''}`;
+      card.style.display = 'none';
+
+      const img = document.createElement('img');
+      img.className = 'orbit-photo-card__img';
+      img.src = photo.url;
+      img.alt = photo.name || 'Ảnh kỷ niệm Giáng Sinh';
+      img.decoding = 'async';
+      img.draggable = false;
+      card.appendChild(img);
+
+      if (photo.isFeatured) {
+        const star = document.createElement('span');
+        star.className = 'orbit-photo-card__star';
+        star.textContent = '★';
+        card.appendChild(star);
+      }
+
+      const cap = document.createElement('div');
+      cap.className = 'orbit-photo-card__caption';
+      cap.textContent = `❄ ${photo.name || 'Kỷ niệm Giáng Sinh'}`;
+      card.appendChild(cap);
+
+      card.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTreePhotoLightbox(photo);
+      });
+
+      dom.orbitingPhotosLayer.appendChild(card);
+      state.orbitCardEls.set(photo.id, card);
+    }
+  }
+
+  function syncOrbitingPhotoCardsLoop() {
+    global.requestAnimationFrame(syncOrbitingPhotoCardsLoop);
+    if (!scene3D || !scene3D.getProjectedPhotoRing || state.orbitCardEls.size === 0) return;
+
+    const projected = scene3D.getProjectedPhotoRing();
+    if (projected.length === 0) {
+      for (const el of state.orbitCardEls.values()) {
+        if (el.style.display !== 'none') el.style.display = 'none';
+      }
+      return;
+    }
+
+    const seen = new Set();
+    for (const item of projected) {
+      const el = state.orbitCardEls.get(item.id);
+      if (!el) continue;
+      seen.add(item.id);
+      el.style.display = 'flex';
+      el.style.zIndex = String(item.zIndex);
+      el.style.opacity = item.opacity.toFixed(3);
+      el.style.transform = `translate3d(${item.sx.toFixed(1)}px, ${item.sy.toFixed(1)}px, 0) translate(-50%, -50%) scale(${item.scale.toFixed(3)})`;
+    }
+    for (const [id, el] of state.orbitCardEls.entries()) {
+      if (!seen.has(id) && el.style.display !== 'none') {
+        el.style.display = 'none';
+      }
     }
   }
 
@@ -544,8 +621,8 @@
     }
 
     // If Personal Photos Showcase was opened via ONE_FINGER gesture:
-    // keep displaying & spinning photos while holding 1 finger; when hand returns to normal,
-    // smoothly tuck photos back inside the Christmas Tree!
+    // keep crisp Polaroid cards orbiting around the Christmas Tree while holding 1 finger,
+    // rotate the 3D photo ring smoothly with hand motion, and retract when finger lowers!
     if (state.photosOpenedByGesture) {
       if (gesture === 'ONE_FINGER' && handsCount === 1) {
         state.oneFingerReleaseSince = 0;
@@ -981,6 +1058,7 @@
         closeModal(dom.messagePanel);
         closeModal(dom.addWishModal);
         if (dom.treePhotoLightbox) closeModal(dom.treePhotoLightbox);
+        if (state.photosActive) enterTreeMode(false);
       }
     });
 
@@ -1014,6 +1092,7 @@
       scene3D = NS.createScene(dom.canvasContainer);
       syncWishesToScene();
       loadUserPhotosFromIndexedDB();
+      global.requestAnimationFrame(syncOrbitingPhotoCardsLoop);
     } catch (err) {
       dom.webglFallback.classList.remove('hidden');
       dom.webglFallbackText.textContent = 'Không thể khởi tạo khung vẽ 3D. Vui lòng thử trình duyệt mới hơn.';
@@ -1031,10 +1110,10 @@
     bindCanvasPointerControls();
     bindUIEvents();
 
-    // Initialize Christmas Music Box Popover
+    // Initialize Always-Visible Christmas Music Box Widget + Topbar Toggle
     if (global.ChristmasMusic) {
       global.ChristmasMusic.bindMusicWidget({
-        rootEl: 'magicMusicPopover',
+        rootEl: 'magicMusicWidget',
         playBtn: 'magicMusicPlayBtn',
         prevBtn: 'magicMusicPrevBtn',
         nextBtn: 'magicMusicNextBtn',
@@ -1045,24 +1124,12 @@
         uploadBtn: 'magicMusicUploadBtn',
         trackListEl: 'magicMusicTrackList',
         headerBtn: 'magicMusicToggleBtn',
-        headerTogglesWidget: true,
       });
 
-      const closeMusicBtn = document.getElementById('closeMagicMusicBtn');
-      const popover = document.getElementById('magicMusicPopover');
-      const toggleMusicBtn = document.getElementById('magicMusicToggleBtn');
-      if (closeMusicBtn && popover) {
-        closeMusicBtn.addEventListener('click', () => popover.classList.add('hidden'));
-      }
-      // First click on "Nhạc Noel" also starts music smoothly right away!
-      if (toggleMusicBtn) {
-        let firstClick = true;
-        toggleMusicBtn.addEventListener('click', () => {
-          if (firstClick && !global.ChristmasMusic.player.isPlaying) {
-            firstClick = false;
-            global.ChristmasMusic.player.play();
-          }
-        });
+      const expandBtn = document.getElementById('magicMusicExpandBtn');
+      const drawer = document.getElementById('magicMusicDrawer');
+      if (expandBtn && drawer) {
+        expandBtn.addEventListener('click', () => drawer.classList.toggle('hidden'));
       }
     }
   }
