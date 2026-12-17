@@ -109,20 +109,20 @@
 
   <!-- Center Dramatic Cinematic Banner -->
   <div id="magicBanner" class="magic-banner" aria-live="polite">
-    <div class="magic-banner__kicker" id="magicBannerKicker">THE MAGICAL WORLD OF CHRISTMAS</div>
-    <h1 class="magic-banner__title" id="magicBannerTitle">BELIEVE IN THE MAGIC OF CHRISTMAS!</h1>
+    <div class="magic-banner__kicker" id="magicBannerKicker">THẾ GIỚI GIÁNG SINH DIỆU KỲ</div>
+    <h1 class="magic-banner__title" id="magicBannerTitle">TIN VÀO PHÉP MÀU GIÁNG SINH!</h1>
   </div>
 
   <!-- Left Side: Gesture Interaction Guide Panel -->
   <aside id="gestureGuidePanel" class="gesture-guide neon-glass" aria-label="Hướng dẫn cử chỉ bàn tay">
     <div class="gesture-guide__header">
       <div>
-        <div class="gesture-guide__kicker">HAND GESTURE CONTROL</div>
-        <h2 class="gesture-guide__title">Điều Khiển Phép Thuật</h2>
+        <div class="gesture-guide__kicker">ĐIỀU KHIỂN BẰNG TAY</div>
+        <h2 class="gesture-guide__title">Cử Chỉ Phép Thuật</h2>
       </div>
       <div class="active-gesture-pill" id="activeGesturePill">
         <span class="active-gesture-pill__icon" id="activeGestureIcon">✦</span>
-        <span id="activeGestureText">READY</span>
+        <span id="activeGestureText">SẴN SÀNG</span>
       </div>
     </div>
 
@@ -130,42 +130,49 @@
       <li class="gesture-item" data-gesture="OPEN_PALM">
         <span class="gesture-item__icon" aria-hidden="true">🖐</span>
         <div class="gesture-item__copy">
-          <strong>OPEN PALM</strong>
-          <span>Spread your fingers.</span>
+          <strong>XÒE BÀN TAY</strong>
+          <span>Xòe các ngón tay để bùng nổ dải ngân hà.</span>
         </div>
       </li>
       <li class="gesture-item" data-gesture="FIST">
         <span class="gesture-item__icon" aria-hidden="true">✊</span>
         <div class="gesture-item__copy">
-          <strong>FIST</strong>
-          <span>Close your hand.</span>
+          <strong>NẮM BÀN TAY</strong>
+          <span>Nắm tay lại để hội tụ thành Cây Thông Noel.</span>
+        </div>
+      </li>
+      <li class="gesture-item" data-gesture="ONE_FINGER">
+        <span class="gesture-item__icon" aria-hidden="true">☝</span>
+        <div class="gesture-item__copy">
+          <strong>GIƠ 1 NGÓN TAY</strong>
+          <span>Giơ ngón trỏ để hiện ảnh bay quanh cây thông.</span>
         </div>
       </li>
       <li class="gesture-item" data-gesture="PINCH">
         <span class="gesture-item__icon" aria-hidden="true">🤏</span>
         <div class="gesture-item__copy">
-          <strong>PINCH</strong>
-          <span>Connect thumb &amp; index to open wish — release to return.</span>
+          <strong>CHỤM NGÓN (PINCH)</strong>
+          <span>Chụm ngón cái &amp; trỏ mở lời chúc — thả tay để về cây.</span>
         </div>
       </li>
       <li class="gesture-item" data-gesture="MOVE">
         <span class="gesture-item__icon" aria-hidden="true">↔</span>
         <div class="gesture-item__copy">
-          <strong>MOVE</strong>
-          <span>Move your hand to control the tree.</span>
+          <strong>DI CHUYỂN TAY</strong>
+          <span>Đưa tay trái/phải/lên/xuống để xoay cây thông.</span>
         </div>
       </li>
       <li class="gesture-item" data-gesture="TWO_HANDS">
         <span class="gesture-item__icon" aria-hidden="true">🙌</span>
         <div class="gesture-item__copy">
-          <strong>TWO HANDS</strong>
-          <span>Use both hands to control the magic.</span>
+          <strong>HAI BÀN TAY</strong>
+          <span>Kéo xa/gần để phóng to thu nhỏ, xòe 2 tay bùng nổ.</span>
         </div>
       </li>
     </ul>
 
     <div class="gesture-guide__footer">
-      <span class="super-tip">✦ Giữ 2 tay xòe đồng thời → <strong>SUPER MAGIC MODE</strong></span>
+      <span class="super-tip">✦ Giữ 2 tay xòe đồng thời → <strong>CHẾ ĐỘ SIÊU PHÉP THUẬT</strong></span>
     </div>
   </aside>
 
@@ -215,6 +222,9 @@
       <button type="button" class="dock-chip is-active" data-mode="tree" title="Tái tạo cây thông Noel (Fist)">
         ★ Tree
       </button>
+      <button type="button" class="dock-chip" data-mode="photos" id="dockPhotosBtn" title="Hiện ảnh cá nhân quanh cây thông (Giơ 1 ngón tay)">
+        ✦ Photos <span id="dockPhotoCount">(0)</span>
+      </button>
       <button type="button" class="dock-chip" data-mode="galaxy" title="Bùng nổ dải ngân hà (Open Palm)">
         ✧ Galaxy
       </button>
@@ -244,11 +254,11 @@
       </p>
 
       <div class="preset-messages" id="presetMessagesList">
-        <button type="button" class="preset-msg-btn" data-message="MERRY CHRISTMAS 2026">MERRY CHRISTMAS 2026</button>
-        <button type="button" class="preset-msg-btn" data-message="LOVE, JOY AND MAGIC">LOVE, JOY AND MAGIC</button>
-        <button type="button" class="preset-msg-btn" data-message="MAKE A WISH TONIGHT">MAKE A WISH TONIGHT</button>
-        <button type="button" class="preset-msg-btn" data-message="CHRISTMAS IS BETTER TOGETHER">CHRISTMAS IS BETTER TOGETHER</button>
-        <button type="button" class="preset-msg-btn" data-message="LET YOUR HEART SHINE">LET YOUR HEART SHINE</button>
+        <button type="button" class="preset-msg-btn" data-message="GIÁNG SINH AN LÀNH 2026">GIÁNG SINH AN LÀNH 2026</button>
+        <button type="button" class="preset-msg-btn" data-message="YÊU THƯƠNG & KỲ DIỆU">YÊU THƯƠNG &amp; KỲ DIỆU</button>
+        <button type="button" class="preset-msg-btn" data-message="ƯỚC NGUYỆN ĐÊM NOEL">ƯỚC NGUYỆN ĐÊM NOEL</button>
+        <button type="button" class="preset-msg-btn" data-message="MÙA ĐÔNG ẤM ÁP BÊN NHAU">MÙA ĐÔNG ẤM ÁP BÊN NHAU</button>
+        <button type="button" class="preset-msg-btn" data-message="TỎA SÁNG RỰC RỠ NHÉ">TỎA SÁNG RỰC RỠ NHÉ</button>
       </div>
 
       <form id="customMessageForm" class="custom-msg-form">
@@ -257,7 +267,7 @@
           id="customMessageInput"
           class="magic-input"
           maxlength="42"
-          placeholder="Nhập dòng chữ 3D của riêng bạn (vd: BAO CHAU NOEL 2026)..."
+          placeholder="Nhập dòng chữ 3D tiếng Việt của bạn (vd: BẢO CHÂU NOEL 2026)..."
         />
         <button type="submit" class="magic-btn magic-btn--neon">Hiện Chữ 3D</button>
       </form>
@@ -294,7 +304,7 @@
             rows="3"
             maxlength="220"
             required
-            placeholder="Viết lời chúc ấm áp bạn muốn gửi gắm vào quả châu phát sáng..."
+            placeholder="Viết lời chúc ấm áp cậu muốn gửi gắm vào quả châu phát sáng..."
           ></textarea>
         </div>
 
@@ -334,7 +344,7 @@
 
         <div class="modal-footer-row">
           <button type="button" class="magic-btn magic-btn--glass" data-close-modal="addWishModal">Hủy</button>
-          <button type="submit" class="magic-btn magic-btn--gold">✦ Add to Christmas Tree</button>
+          <button type="submit" class="magic-btn magic-btn--gold">✦ Treo Lên Cây Thông</button>
         </div>
       </form>
     </div>
@@ -349,7 +359,7 @@
       <div class="wish-card">
         <div class="wish-card__top">
           <span class="wish-card__orb" id="wishCardOrbDot"></span>
-          <span class="wish-card__badge" id="wishCardBadge">CHRISTMAS WISH #1</span>
+          <span class="wish-card__badge" id="wishCardBadge">LỜI CHÚC GIÁNG SINH #1</span>
           <button type="button" class="icon-close-btn" id="closeWishCardBtn" aria-label="Đóng thiệp lời chúc">×</button>
         </div>
 
@@ -365,6 +375,30 @@
           <span class="wish-card__style-tag" id="wishCardStyleTag"></span>
           <button type="button" id="nextWishCardBtn" class="magic-btn magic-btn--glass magic-btn--xs">Lời chúc tiếp →</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty Photos Notice Pill (shown when 1-Finger Photo Mode is active with 0 uploaded photos) -->
+  <div id="emptyPhotosPill" class="empty-photos-pill neon-glass hidden" role="status" aria-live="polite">
+    <span class="empty-photos-pill__icon" aria-hidden="true">❄</span>
+    <div class="empty-photos-pill__text">
+      <strong>Chưa có ảnh cá nhân nào trong bộ sưu tập</strong>
+      <span>Hãy thêm ảnh ở Trang Chủ — ảnh sẽ tự động bay quanh Cây Thông khi cậu giơ 1 ngón tay!</span>
+    </div>
+    <a href="index.html#photo-manager" class="magic-btn magic-btn--gold magic-btn--xs">Thêm ảnh ngay →</a>
+    <button type="button" id="closeEmptyPhotosBtn" class="icon-close-btn" aria-label="Đóng">×</button>
+  </div>
+
+  <!-- Fullscreen Lightbox for Clicked 3D Tree Photo -->
+  <div id="treePhotoLightbox" class="floating-modal hidden" role="dialog" aria-modal="true" aria-label="Xem ảnh kỷ niệm">
+    <div class="floating-modal__backdrop" data-close-modal="treePhotoLightbox"></div>
+    <div class="tree-photo-modal neon-glass">
+      <button type="button" class="icon-close-btn tree-photo-modal__close" data-close-modal="treePhotoLightbox" aria-label="Đóng">×</button>
+      <img id="treePhotoLightboxImg" class="tree-photo-modal__img" alt="Ảnh kỷ niệm Giáng Sinh" />
+      <div class="tree-photo-modal__caption">
+        <strong id="treePhotoLightboxTitle"></strong>
+        <span id="treePhotoLightboxMeta"></span>
       </div>
     </div>
   </div>
@@ -403,6 +437,7 @@
 
   <!-- Classic Scripts (works 100% on both file:// and http://localhost without ES module CORS errors) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="js/db.js"></script>
   <script src="js/christmasMusic.js"></script>
   <script src="js/magic-tree/wishes.js"></script>
   <script src="js/magic-tree/audio.js"></script>

@@ -48,7 +48,7 @@
     });
   }
 
-  function classifySingleHand(landmarks) {
+  function classifySingleHand(landmarks, wasPinching = false) {
     const wrist = landmarks[0];
     const indexMcp = landmarks[5];
     const middleMcp = landmarks[9];
@@ -67,11 +67,11 @@
     const ringPip = landmarks[14];
     const pinkyPip = landmarks[18];
 
-    const indexExtended = dist2D(wrist, indexTip) > dist2D(wrist, indexPip) * 1.15;
-    const middleExtended = dist2D(wrist, middleTip) > dist2D(wrist, middlePip) * 1.15;
-    const ringExtended = dist2D(wrist, ringTip) > dist2D(wrist, ringPip) * 1.13;
+    const indexExtended = dist2D(wrist, indexTip) > dist2D(wrist, indexPip) * 1.14;
+    const middleExtended = dist2D(wrist, middleTip) > dist2D(wrist, middlePip) * 1.14;
+    const ringExtended = dist2D(wrist, ringTip) > dist2D(wrist, ringPip) * 1.12;
     const pinkyExtended = dist2D(wrist, pinkyTip) > dist2D(wrist, pinkyPip) * 1.12;
-    const thumbExtended = dist2D(thumbTip, pinkyMcp) > palmScale * 0.92;
+    const thumbExtended = dist2D(thumbTip, pinkyMcp) > palmScale * 0.9;
 
     const extendedCount =
       (indexExtended ? 1 : 0) +
@@ -89,17 +89,32 @@
 
     let pose = 'NEUTRAL';
 
-    if (
-      pinchDistNorm < 0.34 &&
-      (middleExtended || ringExtended || pinkyExtended || dist2D(wrist, middleTip) > palmScale * 1.05)
-    ) {
+    // Hysteresis pinch threshold: triggers effortlessly at < 0.44, stays locked until > 0.54!
+    const pinchThreshold = wasPinching ? 0.54 : 0.44;
+    const notTightFist =
+      middleExtended ||
+      ringExtended ||
+      pinkyExtended ||
+      dist2D(wrist, middleTip) > palmScale * 0.96 ||
+      dist2D(wrist, ringTip) > palmScale * 0.94;
+
+    if (pinchDistNorm < pinchThreshold && notTightFist) {
       pose = 'PINCH';
+    } else if (
+      indexExtended &&
+      !middleExtended &&
+      !ringExtended &&
+      !pinkyExtended &&
+      pinchDistNorm >= 0.42 &&
+      dist2D(wrist, indexTip) > dist2D(wrist, indexPip) * 1.16
+    ) {
+      pose = 'ONE_FINGER';
     } else if (extendedCount === 4 && thumbExtended) {
       pose = 'OPEN_PALM';
     } else if (
       extendedCount === 0 &&
-      dist2D(wrist, indexTip) < palmScale * 1.25 &&
-      dist2D(wrist, middleTip) < palmScale * 1.25 &&
+      dist2D(wrist, indexTip) < palmScale * 1.24 &&
+      dist2D(wrist, middleTip) < palmScale * 1.24 &&
       dist2D(wrist, ringTip) < palmScale * 1.22
     ) {
       pose = 'FIST';
@@ -242,9 +257,9 @@
         const stream = await global.navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: 'user',
-            width: { ideal: 640 },
-            height: { ideal: 400 },
-            frameRate: { ideal: 30, max: 30 },
+            width: { ideal: 480 },
+            height: { ideal: 300 },
+            frameRate: { ideal: 60, min: 24 },
           },
           audio: false,
         });
@@ -351,7 +366,9 @@
               ? '#ffd700'
               : info.pose === 'PINCH'
                 ? '#ff4ecd'
-                : '#00f59b';
+                : info.pose === 'ONE_FINGER'
+                  ? '#ffe066'
+                  : '#00f59b';
         ctx.lineWidth = 1.6;
         ctx.strokeRect(bx, by, bw, bh);
 
@@ -380,6 +397,14 @@
           ctx.strokeStyle = '#ff4ecd';
           ctx.lineWidth = 2.5;
           ctx.stroke();
+        } else if (info.pose === 'ONE_FINGER') {
+          const tipX = (1 - lm[8].x) * w;
+          const tipY = lm[8].y * h;
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, 11, 0, Math.PI * 2);
+          ctx.strokeStyle = '#ffe066';
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
         }
       });
 
@@ -398,11 +423,12 @@
     }
 
     processHands(hands, now) {
-      const classified = hands.map((lm) => classifySingleHand(lm));
+      const wasPinching = this.stableGesture === 'PINCH';
+      const classified = hands.map((lm) => classifySingleHand(lm, wasPinching));
       this.drawCameraOverlay(hands, classified);
 
       if (classified.length === 0) {
-        if (now - this.lastHandSeenAt > 280) {
+        if (now - this.lastHandSeenAt > 110) {
           this.candidateGesture = 'NONE';
           this.stableGesture = 'NONE';
           this.onFrame({
@@ -443,25 +469,36 @@
       } else {
         const h1 = classified[0];
         if (h1.pose === 'PINCH') rawGesture = 'PINCH';
+        else if (h1.pose === 'ONE_FINGER') rawGesture = 'ONE_FINGER';
         else if (h1.pose === 'OPEN_PALM') rawGesture = 'OPEN_PALM';
         else if (h1.pose === 'FIST') rawGesture = 'FIST';
         else rawGesture = 'MOVE';
       }
 
-      const alpha = this.hasInitializedSmooth ? 0.24 : 1.0;
+      // Ultra-snappy smoothing: zero sluggish lag while keeping coordinates clean & steady
+      const alpha = this.hasInitializedSmooth ? 0.62 : 1.0;
       this.smoothHandX += (targetX - this.smoothHandX) * alpha;
       this.smoothHandY += (targetY - this.smoothHandY) * alpha;
-      this.smoothPinchX += (targetPinchX - this.smoothPinchX) * (this.hasInitializedSmooth ? 0.34 : 1.0);
-      this.smoothPinchY += (targetPinchY - this.smoothPinchY) * (this.hasInitializedSmooth ? 0.34 : 1.0);
-      this.smoothTwoHandSpan += (targetSpan - this.smoothTwoHandSpan) * (this.hasInitializedSmooth ? 0.22 : 1.0);
+      this.smoothPinchX += (targetPinchX - this.smoothPinchX) * (this.hasInitializedSmooth ? 0.76 : 1.0);
+      this.smoothPinchY += (targetPinchY - this.smoothPinchY) * (this.hasInitializedSmooth ? 0.76 : 1.0);
+      this.smoothTwoHandSpan += (targetSpan - this.smoothTwoHandSpan) * (this.hasInitializedSmooth ? 0.58 : 1.0);
       this.hasInitializedSmooth = true;
 
+      // Instant response: 0ms for continuous gestures, tiny 40ms (1-2 frame) noise filter for pose triggers
       const holdThresholdMs =
-        rawGesture === 'PINCH' || rawGesture === 'MOVE' || rawGesture === 'TWO_HANDS' ? 85 : 190;
+        rawGesture === 'PINCH' ||
+        rawGesture === 'MOVE' ||
+        rawGesture === 'ONE_FINGER' ||
+        rawGesture === 'TWO_HANDS'
+          ? 0
+          : 40;
 
       if (rawGesture !== this.candidateGesture) {
         this.candidateGesture = rawGesture;
         this.candidateSince = now;
+        if (holdThresholdMs === 0) {
+          this.stableGesture = rawGesture;
+        }
       } else if (now - this.candidateSince >= holdThresholdMs) {
         this.stableGesture = rawGesture;
       }

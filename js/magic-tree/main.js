@@ -11,26 +11,34 @@
   const { SPECIAL_3D_MESSAGES, STYLE_LABELS, loadWishes, saveWishes, createWish } = NS.Wishes;
   const magicSound = NS.sound;
 
-  const PINCH_HOLD_MS = 560;
-  const PINCH_RELEASE_GRACE_MS = 320;
-  const POST_PINCH_GUARD_MS = 850;
-  const SUPER_MAGIC_CHARGE_MS = 1250;
-  const SUPER_MAGIC_DURATION_MS = 6600;
+  const PINCH_HOLD_MS = 45;
+  const PINCH_RELEASE_GRACE_MS = 85;
+  const ONE_FINGER_RELEASE_GRACE_MS = 100;
+  const POST_PINCH_GUARD_MS = 220;
+  const SUPER_MAGIC_CHARGE_MS = 380;
+  const SUPER_MAGIC_DURATION_MS = 6200;
   const PINCH_CIRCUMFERENCE = 2 * Math.PI * 24;
   const SUPER_CIRCUMFERENCE = 2 * Math.PI * 50;
 
   const GESTURE_META = {
-    NONE: { label: 'READY', icon: '✦', guideKey: null },
-    MOVE: { label: 'MOVE', icon: '↔', guideKey: 'MOVE' },
-    OPEN_PALM: { label: 'OPEN PALM', icon: '🖐', guideKey: 'OPEN_PALM' },
-    FIST: { label: 'FIST', icon: '✊', guideKey: 'FIST' },
-    PINCH: { label: 'PINCH', icon: '🤏', guideKey: 'PINCH' },
-    TWO_HANDS: { label: 'TWO HANDS', icon: '🙌', guideKey: 'TWO_HANDS' },
-    TWO_OPEN_PALMS: { label: 'SUPER MAGIC', icon: '⚡', guideKey: 'TWO_HANDS' },
+    NONE: { label: 'SẴN SÀNG', icon: '✦', guideKey: null },
+    MOVE: { label: 'DI CHUYỂN', icon: '↔', guideKey: 'MOVE' },
+    OPEN_PALM: { label: 'XÒE TAY', icon: '🖐', guideKey: 'OPEN_PALM' },
+    FIST: { label: 'NẮM TAY', icon: '✊', guideKey: 'FIST' },
+    ONE_FINGER: { label: '1 NGÓN TAY', icon: '☝', guideKey: 'ONE_FINGER' },
+    PINCH: { label: 'CHỤM NGÓN', icon: '🤏', guideKey: 'PINCH' },
+    TWO_HANDS: { label: 'HAI TAY', icon: '🙌', guideKey: 'TWO_HANDS' },
+    TWO_OPEN_PALMS: { label: 'SIÊU PHÉP THUẬT', icon: '⚡', guideKey: 'TWO_HANDS' },
   };
 
   const state = {
     wishes: [],
+    photos: [],
+    photoUrls: new Map(),
+    photosActive: false,
+    photosOpenedByGesture: false,
+    oneFingerReleaseSince: 0,
+
     currentWishIndex: 0,
     currentMode: 'tree',
     current3DMessageIdx: 0,
@@ -103,6 +111,13 @@
 
     dom.interactionModeHint = document.getElementById('interactionModeHint');
     dom.dockChips = document.querySelectorAll('.dock-chip');
+    dom.dockPhotoCount = document.getElementById('dockPhotoCount');
+    dom.emptyPhotosPill = document.getElementById('emptyPhotosPill');
+    dom.closeEmptyPhotosBtn = document.getElementById('closeEmptyPhotosBtn');
+    dom.treePhotoLightbox = document.getElementById('treePhotoLightbox');
+    dom.treePhotoLightboxImg = document.getElementById('treePhotoLightboxImg');
+    dom.treePhotoLightboxTitle = document.getElementById('treePhotoLightboxTitle');
+    dom.treePhotoLightboxMeta = document.getElementById('treePhotoLightboxMeta');
 
     dom.messagePanel = document.getElementById('messagePanel');
     dom.presetMsgBtns = document.querySelectorAll('.preset-msg-btn');
@@ -207,12 +222,13 @@
 
   function enterTreeMode(fromGesture = false) {
     stopSuperMagicEffects();
+    setPhotoShowcaseActive(false);
     state.currentMode = 'tree';
     scene3D.setMode('tree');
     updateActiveDock('tree');
     setBanner({
-      kicker: fromGesture ? 'GESTURE: FIST • MAGIC REFORMATION' : 'MAGIC CHRISTMAS TREE',
-      title: 'BELIEVE IN THE MAGIC OF CHRISTMAS!',
+      kicker: fromGesture ? 'CỬ CHỈ: NẮM TAY • TÁI TẠO PHÉP MÀU' : 'CÂY THÔNG GIÁNG SINH PHÉP THUẬT',
+      title: 'TIN VÀO PHÉP MÀU GIÁNG SINH!',
       isSuper: false,
     });
     magicSound.playReform();
@@ -220,12 +236,13 @@
 
   function enterGalaxyMode(fromGesture = false) {
     stopSuperMagicEffects();
+    setPhotoShowcaseActive(false);
     state.currentMode = 'galaxy';
     scene3D.setMode('galaxy');
     updateActiveDock('galaxy');
     setBanner({
-      kicker: fromGesture ? 'GESTURE: OPEN PALM • GALAXY EXPLOSION' : 'MILKY WAY GALAXY MODE',
-      title: 'LET THE CHRISTMAS MAGIC BEGIN!',
+      kicker: fromGesture ? 'CỬ CHỈ: XÒE TAY • BÙNG NỔ NGÂN HÀ' : 'CHẾ ĐỘ DẢI NGÂN HÀ GIÁNG SINH',
+      title: 'ĐỂ PHÉP MÀU GIÁNG SINH BẮT ĐẦU!',
       isSuper: false,
     });
     magicSound.playExplode();
@@ -233,6 +250,7 @@
 
   function enter3DMessageMode(message) {
     stopSuperMagicEffects();
+    setPhotoShowcaseActive(false);
     const phrase = (message || SPECIAL_3D_MESSAGES[state.current3DMessageIdx]).trim().toUpperCase();
     state.currentMode = 'text';
     scene3D.setMode('text', { message: phrase });
@@ -243,10 +261,118 @@
     });
 
     setBanner({
-      kicker: 'CHRISTMAS 3D PARTICLE MESSAGE',
+      kicker: 'HIỆU ỨNG LỜI CHÚC HẠT 3D',
       title: phrase,
       isSuper: false,
     });
+    magicSound.playChime();
+  }
+
+  /* ========================================================================
+     Personal IndexedDB Photos Showcase on Tree (Triggered by 1 Finger!)
+     ======================================================================== */
+
+  async function loadUserPhotosFromIndexedDB() {
+    if (!global.NoelPhotoDB) return;
+    try {
+      await global.NoelPhotoDB.openDB();
+      const records = await global.NoelPhotoDB.getAllPhotos();
+
+      // Revoke stale Object URLs cleanly
+      const validIds = new Set(records.map((r) => r.id));
+      for (const [id, url] of state.photoUrls.entries()) {
+        if (!validIds.has(id)) {
+          URL.revokeObjectURL(url);
+          state.photoUrls.delete(id);
+        }
+      }
+
+      const items = records
+        .filter((r) => r && r.blob instanceof Blob)
+        .map((r) => {
+          let url = state.photoUrls.get(r.id);
+          if (!url) {
+            url = URL.createObjectURL(r.blob);
+            state.photoUrls.set(r.id, url);
+          }
+          return {
+            id: r.id,
+            name: r.name || 'Kỷ niệm Giáng Sinh',
+            width: r.width,
+            height: r.height,
+            isFeatured: Boolean(r.isFeatured),
+            createdAt: r.createdAt,
+            url,
+          };
+        });
+
+      state.photos = items;
+      if (dom.dockPhotoCount) {
+        dom.dockPhotoCount.textContent = `(${items.length})`;
+      }
+      if (scene3D && typeof scene3D.setPhotos === 'function') {
+        scene3D.setPhotos(items);
+      }
+    } catch (_) {
+      // IndexedDB may be unavailable in restricted private contexts
+    }
+  }
+
+  function setPhotoShowcaseActive(active, fromGesture = false) {
+    state.photosActive = Boolean(active);
+    state.photosOpenedByGesture = Boolean(active && fromGesture);
+    state.oneFingerReleaseSince = 0;
+
+    if (scene3D && typeof scene3D.setPhotoShowcase === 'function') {
+      scene3D.setPhotoShowcase(state.photosActive && state.photos.length > 0);
+    }
+
+    if (dom.emptyPhotosPill) {
+      dom.emptyPhotosPill.classList.toggle('hidden', !(state.photosActive && state.photos.length === 0));
+    }
+
+    if (state.photosActive) {
+      updateActiveDock('photos');
+    } else if (state.currentMode) {
+      updateActiveDock(state.currentMode);
+    }
+  }
+
+  function enterPhotoShowcaseMode(fromGesture = false) {
+    stopSuperMagicEffects();
+    if (state.currentMode !== 'tree') {
+      state.currentMode = 'tree';
+      scene3D.setMode('tree');
+    }
+    setPhotoShowcaseActive(true, fromGesture);
+
+    if (state.photos.length > 0) {
+      setBanner({
+        kicker: fromGesture
+          ? `CỬ CHỈ: 1 NGÓN TAY • ${state.photos.length} ẢNH KỶ NIỆM`
+          : `KỶ NIỆM GIÁNG SINH • ${state.photos.length} ẢNH`,
+        title: 'NHỮNG KỶ NIỆM GIÁNG SINH DIỆU KỲ!',
+        isSuper: false,
+      });
+      magicSound.playWishOpen();
+    } else {
+      setBanner({
+        kicker: fromGesture ? 'CỬ CHỈ: 1 NGÓN TAY • CHƯA CÓ ẢNH' : 'KỶ NIỆM GIÁNG SINH',
+        title: 'HÃY THÊM ẢNH ĐỂ BAY QUANH CÂY THÔNG!',
+        isSuper: false,
+      });
+      magicSound.playChime();
+    }
+  }
+
+  function openTreePhotoLightbox(photo) {
+    if (!photo || !dom.treePhotoLightbox) return;
+    dom.treePhotoLightboxImg.src = photo.url;
+    dom.treePhotoLightboxImg.alt = photo.name;
+    dom.treePhotoLightboxTitle.textContent = photo.name || 'Kỷ niệm Giáng Sinh';
+    const dims = photo.width && photo.height ? `${photo.width}×${photo.height}px` : '';
+    dom.treePhotoLightboxMeta.textContent = [dims, photo.isFeatured ? '★ Ảnh đại diện chính' : ''].filter(Boolean).join(' • ');
+    openModal(dom.treePhotoLightbox);
     magicSound.playChime();
   }
 
@@ -257,8 +383,8 @@
       setTimeout(() => scene3D && scene3D.spawnFirework(), i * 160);
     }
     setBanner({
-      kicker: 'TWO HANDS OPEN • SUPER CHRISTMAS EXPLOSION',
-      title: 'MERRY CHRISTMAS 2026!',
+      kicker: 'HAI TAY XÒE • SIÊU BÙNG NỔ GIÁNG SINH',
+      title: 'GIÁNG SINH AN LÀNH 2026!',
       isSuper: true,
     });
     magicSound.playExplode();
@@ -268,6 +394,7 @@
     if (state.superMagicActive) return;
 
     stopSuperMagicEffects();
+    setPhotoShowcaseActive(false);
     state.superMagicActive = true;
     state.currentMode = 'super';
     scene3D.setMode('super');
@@ -275,8 +402,8 @@
     dom.superMagicCharge.classList.add('hidden');
 
     setBanner({
-      kicker: '✦ SUPER MAGIC MODE ACTIVATED ✦',
-      title: 'THIS IS THE MAGIC OF CHRISTMAS!',
+      kicker: '✦ CHẾ ĐỘ SIÊU PHÉP THUẬT ĐÃ KÍCH HOẠT ✦',
+      title: 'ĐÂY CHÍNH LÀ PHÉP MÀU GIÁNG SINH!',
       isSuper: true,
     });
 
@@ -333,7 +460,7 @@
     dom.wishCardOrbDot.style.boxShadow = `0 0 18px ${wish.color}`;
     dom.wishCardGlow.style.background = `radial-gradient(circle, ${wish.color}66, rgba(255,215,0,0.22), transparent 72%)`;
 
-    dom.wishCardBadge.textContent = `CHRISTMAS WISH ${state.currentWishIndex + 1} / ${state.wishes.length}`;
+    dom.wishCardBadge.textContent = `LỜI CHÚC GIÁNG SINH ${state.currentWishIndex + 1} / ${state.wishes.length}`;
     dom.wishCardText.textContent = `“${wish.text}”`;
     dom.wishCardAuthor.textContent = `— ${wish.author}`;
     dom.wishCardStyleTag.textContent = STYLE_LABELS[wish.style] || STYLE_LABELS.classic;
@@ -370,8 +497,8 @@
     } else {
       scene3D.triggerShockwave(0xffd700, 10);
       setBanner({
-        kicker: 'MAGIC CHRISTMAS TREE',
-        title: 'BELIEVE IN THE MAGIC OF CHRISTMAS!',
+        kicker: 'THẾ GIỚI GIÁNG SINH DIỆU KỲ',
+        title: 'TIN VÀO PHÉP MÀU GIÁNG SINH!',
         isSuper: false,
       });
     }
@@ -412,6 +539,32 @@
       }
       if (timestamp - state.pinchReleaseSince >= PINCH_RELEASE_GRACE_MS) {
         releasePinchWishBackToTree(timestamp);
+      }
+      return;
+    }
+
+    // If Personal Photos Showcase was opened via ONE_FINGER gesture:
+    // keep displaying & spinning photos while holding 1 finger; when hand returns to normal,
+    // smoothly tuck photos back inside the Christmas Tree!
+    if (state.photosOpenedByGesture) {
+      if (gesture === 'ONE_FINGER' && handsCount === 1) {
+        state.oneFingerReleaseSince = 0;
+        const normX = (handX - 0.5) * 2;
+        const normY = (0.5 - handY) * 2;
+        scene3D.applyHandMotion(normX, normY);
+        return;
+      }
+      if (!state.oneFingerReleaseSince) {
+        state.oneFingerReleaseSince = timestamp;
+      }
+      if (timestamp - state.oneFingerReleaseSince >= ONE_FINGER_RELEASE_GRACE_MS) {
+        setPhotoShowcaseActive(false);
+        state.postPinchGuardUntil = timestamp + POST_PINCH_GUARD_MS;
+        setBanner({
+          kicker: 'THẾ GIỚI GIÁNG SINH DIỆU KỲ',
+          title: 'TIN VÀO PHÉP MÀU GIÁNG SINH!',
+          isSuper: false,
+        });
       }
       return;
     }
@@ -462,7 +615,7 @@
 
     resetSuperCharge();
 
-    // GESTURE 3: PINCH — Object Selection Mode for Wish Ornaments
+    // GESTURE 3: PINCH — Instant Effortless Wish Ornament Picker!
     if (gesture === 'PINCH') {
       const screenX = pinchX * global.innerWidth;
       const screenY = pinchY * global.innerHeight;
@@ -471,22 +624,26 @@
       dom.pinchCursor.style.left = `${screenX}px`;
       dom.pinchCursor.style.top = `${screenY}px`;
 
-      const hit = scene3D.pickOrnamentAtScreen(screenX, screenY, 88);
+      // Generous magnetic lock (160px), or auto-pick closest visible wish ornament so pinch opens INSTANTLY!
+      const hit =
+        scene3D.pickOrnamentAtScreen(screenX, screenY, 165) ||
+        scene3D.pickOrnamentAtScreen(screenX, screenY, 9999);
+
       if (hit) {
         scene3D.setHoveredOrnament(hit.wish.id);
         dom.pinchCursor.classList.add('is-locking');
-        dom.pinchCursorLabel.textContent = 'GIỮ CHỤM ĐỂ MỞ LỜI CHÚC';
+        dom.pinchCursorLabel.textContent = 'ĐANG MỞ LỜI CHÚC...';
 
         if (state.pinchTargetId !== hit.wish.id) {
           state.pinchTargetId = hit.wish.id;
           state.pinchTargetSince = timestamp;
         }
 
-        const dwell = Math.min(1, (timestamp - state.pinchTargetSince) / PINCH_HOLD_MS);
+        const dwell = Math.min(1, (timestamp - state.pinchTargetSince) / Math.max(1, PINCH_HOLD_MS));
         dom.pinchProgressCircle.style.strokeDashoffset = String(PINCH_CIRCUMFERENCE * (1 - dwell));
 
         if (dwell >= 1 && timestamp > state.pinchCooldownUntil) {
-          state.pinchCooldownUntil = timestamp + 1200;
+          state.pinchCooldownUntil = timestamp + 320;
           state.pinchTargetId = null;
           dom.pinchCursor.classList.add('hidden');
           openWishCardById(hit.wish.id, { fromPinch: true });
@@ -508,8 +665,18 @@
       return;
     }
 
-    // GESTURE 1: OPEN PALM
-    const cooldownOk = timestamp - state.lastModeChangeAt > 750;
+    // GESTURE: ONE FINGER — Float all personal IndexedDB photos around the Christmas Tree!
+    if (gesture === 'ONE_FINGER' && !state.superMagicActive) {
+      resetPinchCursor();
+      closeWishCard();
+      if (!state.photosActive) {
+        enterPhotoShowcaseMode(true);
+      }
+      return;
+    }
+
+    // GESTURE 1: OPEN PALM (near-instant switching!)
+    const cooldownOk = timestamp - state.lastModeChangeAt > 180;
     if (gesture === 'OPEN_PALM' && state.currentMode !== 'galaxy' && !state.superMagicActive && cooldownOk) {
       state.lastModeChangeAt = timestamp;
       closeWishCard();
@@ -611,6 +778,12 @@
       }
 
       if (!state.cameraActive || dom.pinchCursor.classList.contains('hidden')) {
+        const photoHit = scene3D.pickPhotoAtScreen ? scene3D.pickPhotoAtScreen(e.clientX, e.clientY) : null;
+        if (photoHit) {
+          scene3D.setHoveredOrnament(null);
+          el.classList.add('is-hovering-ornament');
+          return;
+        }
         const hit = scene3D.pickOrnamentAtScreen(e.clientX, e.clientY, 34);
         scene3D.setHoveredOrnament(hit ? hit.wish.id : null);
         el.classList.toggle('is-hovering-ornament', Boolean(hit));
@@ -621,6 +794,11 @@
       if (!isDragging) return;
       isDragging = false;
       if (!pointerMoved && scene3D) {
+        const photoHit = scene3D.pickPhotoAtScreen ? scene3D.pickPhotoAtScreen(e.clientX, e.clientY) : null;
+        if (photoHit) {
+          openTreePhotoLightbox(photoHit.photo);
+          return;
+        }
         const hit = scene3D.pickOrnamentAtScreen(e.clientX, e.clientY, 44);
         if (hit) openWishCardById(hit.wish.id);
       }
@@ -695,11 +873,18 @@
       btn.addEventListener('click', () => {
         const mode = btn.dataset.mode;
         if (mode === 'tree') enterTreeMode(false);
-        else if (mode === 'galaxy') enterGalaxyMode(false);
+        else if (mode === 'photos') {
+          if (state.photosActive) enterTreeMode(false);
+          else enterPhotoShowcaseMode(false);
+        } else if (mode === 'galaxy') enterGalaxyMode(false);
         else if (mode === 'text') enter3DMessageMode(SPECIAL_3D_MESSAGES[state.current3DMessageIdx]);
         else if (mode === 'super') activateSuperMagicMode();
       });
     });
+
+    if (dom.closeEmptyPhotosBtn) {
+      dom.closeEmptyPhotosBtn.addEventListener('click', () => setPhotoShowcaseActive(false));
+    }
 
     document.querySelectorAll('[data-close-modal]').forEach((el) => {
       el.addEventListener('click', () => {
@@ -795,11 +980,21 @@
         closeWishCard();
         closeModal(dom.messagePanel);
         closeModal(dom.addWishModal);
+        if (dom.treePhotoLightbox) closeModal(dom.treePhotoLightbox);
       }
+    });
+
+    // Auto-refresh IndexedDB photos when returning from index.html tab
+    global.addEventListener('focus', () => loadUserPhotosFromIndexedDB());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') loadUserPhotosFromIndexedDB();
     });
 
     const cleanupCamera = () => {
       if (handTracker) handTracker.stop();
+      for (const url of state.photoUrls.values()) {
+        URL.revokeObjectURL(url);
+      }
     };
     global.addEventListener('pagehide', cleanupCamera);
     global.addEventListener('beforeunload', cleanupCamera);
@@ -818,6 +1013,7 @@
     try {
       scene3D = NS.createScene(dom.canvasContainer);
       syncWishesToScene();
+      loadUserPhotosFromIndexedDB();
     } catch (err) {
       dom.webglFallback.classList.remove('hidden');
       dom.webglFallbackText.textContent = 'Không thể khởi tạo khung vẽ 3D. Vui lòng thử trình duyệt mới hơn.';

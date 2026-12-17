@@ -169,20 +169,20 @@
     const cx = 80;
     const cy = 44;
 
-    // Subtle dark evergreen core behind needles so bough has lush density
-    const r0 = Math.round(6 + shadeLevel * 12);
-    const g0 = Math.round(30 + shadeLevel * 56);
-    const b0 = Math.round(18 + shadeLevel * 24);
+    // Deep royal blue-spruce shadow core behind needles for rich winter luxury contrast
+    const r0 = Math.round(4 + shadeLevel * 10);
+    const g0 = Math.round(30 + shadeLevel * 58);
+    const b0 = Math.round(28 + shadeLevel * 44);
     const coreGrad = ctx.createRadialGradient(cx, cy + 16, 4, cx, cy + 18, 56);
     coreGrad.addColorStop(0, `rgba(${r0}, ${g0}, ${b0}, 0.96)`);
-    coreGrad.addColorStop(0.65, `rgba(${Math.max(4, r0 - 4)}, ${Math.max(18, g0 - 16)}, ${Math.max(10, b0 - 8)}, 0.72)`);
-    coreGrad.addColorStop(1, 'rgba(5, 22, 12, 0)');
+    coreGrad.addColorStop(0.65, `rgba(${Math.max(3, r0 - 3)}, ${Math.max(16, g0 - 16)}, ${Math.max(15, b0 - 12)}, 0.75)`);
+    coreGrad.addColorStop(1, 'rgba(3, 20, 18, 0)');
     ctx.fillStyle = coreGrad;
     ctx.beginPath();
     ctx.ellipse(cx, cy + 18, 58, 38, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Paint 75 crisp individual radiating spruce pine needles fanning outward & drooping downward
+    // Paint 75 crisp individual radiating alpine blue-spruce pine needles fanning outward & drooping downward
     ctx.lineCap = 'round';
     const subTwigs = [
       { ox: 0, oy: 0, baseAng: Math.PI * 0.5, len: 52 },
@@ -196,14 +196,14 @@
       // Woody inner twig stem
       const tx2 = cx + twig.ox + Math.cos(twig.baseAng) * (twig.len * 0.72);
       const ty2 = cy + twig.oy + Math.sin(twig.baseAng) * (twig.len * 0.62);
-      ctx.strokeStyle = 'rgba(42, 26, 14, 0.55)';
+      ctx.strokeStyle = 'rgba(48, 28, 15, 0.58)';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(cx + twig.ox * 0.35, cy + twig.oy * 0.35);
       ctx.lineTo(tx2, ty2);
       ctx.stroke();
 
-      // Fan of fine pine needles along each sub-twig
+      // Fan of fine jewel blue-spruce pine needles along each sub-twig
       const needles = 18;
       for (let n = 0; n < needles; n++) {
         const u = n / (needles - 1);
@@ -216,24 +216,25 @@
           const nx = bx + Math.cos(spread) * nLen;
           const ny = by + Math.sin(spread) * nLen * 0.88;
 
-          const lift = u * 0.35 + (side === -1 ? 0.08 : 0);
-          const nr = Math.min(240, Math.round(10 + (shadeLevel + lift) * 28));
-          const ng = Math.min(230, Math.round(42 + (shadeLevel + lift) * 112));
-          const nb = Math.min(210, Math.round(24 + (shadeLevel + lift) * 48));
+          const lift = u * 0.36 + (side === -1 ? 0.08 : 0);
+          // Rich jewel alpine emerald-teal blue-spruce tones (makes gold & crimson decorations pop!)
+          const nr = Math.min(220, Math.round(6 + (shadeLevel + lift) * 26));
+          const ng = Math.min(225, Math.round(44 + (shadeLevel + lift) * 114));
+          const nb = Math.min(215, Math.round(38 + (shadeLevel + lift) * 82));
 
-          ctx.strokeStyle = `rgba(${nr}, ${ng}, ${nb}, 0.94)`;
+          ctx.strokeStyle = `rgba(${nr}, ${ng}, ${nb}, 0.95)`;
           ctx.lineWidth = 2.1;
           ctx.beginPath();
           ctx.moveTo(bx, by);
           ctx.lineTo(nx, ny);
           ctx.stroke();
 
-          // Delicate frost / snow crystals resting naturally on upper needle tips
-          if (frosted && u > 0.45 && (n + tIdx) % 3 === 0) {
-            ctx.strokeStyle = `rgba(225, 245, 255, ${0.42 + shadeLevel * 0.38})`;
-            ctx.lineWidth = 1.6;
+          // Delicate moonlit frost & snow crystals resting naturally on upper needle tips
+          if (frosted && u > 0.42 && (n + tIdx) % 3 === 0) {
+            ctx.strokeStyle = `rgba(230, 248, 255, ${0.46 + shadeLevel * 0.42})`;
+            ctx.lineWidth = 1.65;
             ctx.beginPath();
-            ctx.moveTo(bx + (nx - bx) * 0.55, by + (ny - by) * 0.55);
+            ctx.moveTo(bx + (nx - bx) * 0.52, by + (ny - by) * 0.52);
             ctx.lineTo(nx, ny);
             ctx.stroke();
           }
@@ -248,6 +249,97 @@
     const tex = new THREE.CanvasTexture(createPineBoughSpriteCanvas(shadeLevel, frosted));
     tex.needsUpdate = true;
     return tex;
+  }
+
+  function createFramedPhotoCanvas(img, caption, isFeatured) {
+    const natW = img.naturalWidth || img.width || 600;
+    const natH = img.naturalHeight || img.height || 600;
+    const ratio = natW / natH;
+
+    // Fit photo inside 420x420 preserving EXACT aspect ratio (zero crop, zero distortion!)
+    let photoW, photoH;
+    if (ratio >= 1) {
+      photoW = 420;
+      photoH = Math.max(160, Math.round(420 / ratio));
+    } else {
+      photoH = 420;
+      photoW = Math.max(160, Math.round(420 * ratio));
+    }
+
+    const pad = 22;
+    const footerH = 54;
+    const totalW = photoW + pad * 2;
+    const totalH = photoH + pad + footerH;
+
+    const c = document.createElement('canvas');
+    c.width = totalW;
+    c.height = totalH;
+    const ctx = c.getContext('2d');
+
+    // Rounded Christmas velvet-glass Polaroid frame
+    const r = 20;
+    ctx.beginPath();
+    ctx.moveTo(r, 0);
+    ctx.lineTo(totalW - r, 0);
+    ctx.quadraticCurveTo(totalW, 0, totalW, r);
+    ctx.lineTo(totalW, totalH - r);
+    ctx.quadraticCurveTo(totalW, totalH, totalW - r, totalH);
+    ctx.lineTo(r, totalH);
+    ctx.quadraticCurveTo(0, totalH, 0, totalH - r);
+    ctx.lineTo(0, r);
+    ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.closePath();
+
+    const bgGrad = ctx.createLinearGradient(0, 0, totalW, totalH);
+    bgGrad.addColorStop(0, '#171c36');
+    bgGrad.addColorStop(1, '#261224');
+    ctx.fillStyle = bgGrad;
+    ctx.fill();
+
+    // Glowing gold-crimson Christmas border
+    const borderGrad = ctx.createLinearGradient(0, 0, totalW, totalH);
+    borderGrad.addColorStop(0, '#ffe680');
+    borderGrad.addColorStop(0.5, '#ff3b5c');
+    borderGrad.addColorStop(1, '#ffd740');
+    ctx.strokeStyle = borderGrad;
+    ctx.lineWidth = 7;
+    ctx.stroke();
+
+    // Draw actual user photo at exact natural aspect ratio
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad, pad, photoW, photoH);
+    ctx.clip();
+    ctx.drawImage(img, pad, pad, photoW, photoH);
+    ctx.restore();
+
+    // Thin inner golden mat line around photo
+    ctx.strokeStyle = 'rgba(255, 224, 130, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pad, pad, photoW, photoH);
+
+    // Featured golden star badge
+    if (isFeatured) {
+      ctx.fillStyle = 'rgba(255, 215, 64, 0.94)';
+      ctx.beginPath();
+      ctx.arc(totalW - pad - 18, pad + 18, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1b0d06';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('★', totalW - pad - 18, pad + 19);
+    }
+
+    // Caption text on bottom Polaroid strip
+    const label = (caption || 'Kỷ niệm Giáng Sinh').slice(0, 28);
+    ctx.fillStyle = '#fff5d6';
+    ctx.font = '600 20px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`❄ ${label}`, totalW / 2, pad + photoH + footerH / 2 + 2);
+
+    return { canvas: c, aspect: totalW / totalH };
   }
 
   function createStarGeometry(THREE, outerR = 0.96, innerR = 0.4, depth = 0.24) {
@@ -320,8 +412,11 @@
       this.targetGiftsOpen = 0;
       this.canopyOpacity = 1.0;
       this.targetCanopyOpacity = 1.0;
+      this.photoShowcaseProgress = 0.0;
+      this.targetPhotoShowcase = 0.0;
 
       this.ornamentEntries = [];
+      this.photoEntries = [];
       this.hoveredOrnamentId = null;
       this.selectedOrnamentId = null;
       this.giftBoxes = [];
@@ -411,6 +506,9 @@
 
       this.ornamentGroup = new THREE.Group();
       this.worldRig.add(this.ornamentGroup);
+
+      this.photoGroup = new THREE.Group();
+      this.worldRig.add(this.photoGroup);
 
       this.giftGroup = new THREE.Group();
       this.worldRig.add(this.giftGroup);
@@ -577,7 +675,8 @@
         const wf = w / (whorls - 1);
         const branches = Math.max(5, Math.round(16 - wf * 10));
         const maxR = (1 - wf * 0.89) * 4.55 + 0.25;
-        const baseY = -3.1 + wf * 10.05;
+        // Lift lowest pine skirt cleanly so the warm wooden trunk & velvet tree skirt shine proudly!
+        const baseY = -2.65 + wf * 9.65;
 
         for (let b = 0; b < branches; b++) {
           const ang = (b / branches) * Math.PI * 2 + w * 0.59;
@@ -689,7 +788,7 @@
           const sag = Math.abs(Math.sin(angle * 3.5)) * 0.35 * (1.0 - u * 0.55);
 
           tx = Math.cos(angle) * r + (Math.random() - 0.5) * 0.06;
-          ty = -3.85 + u * 10.8 - sag + (Math.random() - 0.5) * 0.05;
+          ty = -3.15 + u * 10.15 - sag + (Math.random() - 0.5) * 0.05;
           tz = Math.sin(angle) * r + (Math.random() - 0.5) * 0.06;
 
           if (strand === 0) tColor = Math.random() < 0.78 ? cWarmGold : cPearl;
@@ -811,7 +910,7 @@
           const angle = u * Math.PI * 2 * cfg.turns + cfg.phase;
           const r = (1.0 - u) * 4.78 + cfg.radiusOffset;
           const sag = Math.abs(Math.sin(angle * 3.5)) * 0.36 * (1 - u * 0.55);
-          const y = -3.85 + u * 10.75 - sag;
+          const y = -3.15 + u * 10.1 - sag;
           pts.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
         }
         const curve = new THREE.CatmullRomCurve3(pts);
@@ -888,28 +987,57 @@
     buildSnowyBaseAndRings() {
       const THREE = this.THREE;
       this.baseGroup = new THREE.Group();
-      this.baseGroup.position.set(0, -5.85, 0);
+      this.baseGroup.position.set(0, -5.8, 0);
 
-      // Gentle snowy winter mound under the tree & gifts
-      const snowMoundMat = new THREE.MeshStandardMaterial({
-        color: 0xd9ecff,
-        emissive: 0x1a2c4f,
-        roughness: 0.78,
-        metalness: 0.08,
+      // 1. Royal Crimson Velvet Christmas Tree Skirt with Gold Trim around the wooden trunk!
+      const velvetMat = new THREE.MeshStandardMaterial({
+        color: 0xa8102c,
+        emissive: 0x30040d,
+        roughness: 0.72,
+        metalness: 0.14,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.96,
+      });
+      this.canopyMaterials.push(velvetMat);
+      const skirtMesh = new THREE.Mesh(new THREE.ConeGeometry(3.55, 0.72, 48), velvetMat);
+      skirtMesh.position.y = 0.26;
+      this.baseGroup.add(skirtMesh);
+
+      const goldTrimMat = new THREE.MeshStandardMaterial({
+        color: 0xffd75e,
+        emissive: 0x8f5b00,
+        metalness: 0.82,
+        roughness: 0.2,
+        transparent: true,
+        opacity: 0.96,
+      });
+      this.canopyMaterials.push(goldTrimMat);
+      const trimRing = new THREE.Mesh(new THREE.TorusGeometry(3.52, 0.08, 12, 64), goldTrimMat);
+      trimRing.rotation.x = Math.PI / 2;
+      trimRing.position.y = -0.05;
+      this.baseGroup.add(trimRing);
+
+      // 2. Soft sculpted snowdrift pillow beneath the velvet tree skirt & presents
+      const snowMoundMat = new THREE.MeshStandardMaterial({
+        color: 0xe8f5ff,
+        emissive: 0x1e355a,
+        roughness: 0.82,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.9,
       });
       this.canopyMaterials.push(snowMoundMat);
 
-      const moundGeo = new THREE.CylinderGeometry(4.4, 6.2, 0.7, 48);
+      const moundGeo = new THREE.SphereGeometry(6.0, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.48);
       const mound = new THREE.Mesh(moundGeo, snowMoundMat);
-      mound.position.y = -0.22;
+      mound.scale.set(1.0, 0.14, 1.0);
+      mound.position.y = -0.34;
       this.baseGroup.add(mound);
 
-      // Subtle glowing golden & cyan magic rings around the snowy hill edge
+      // 3. Soft warm golden reflection aura on the snowy floor
       const ringDefs = [
-        { inner: 5.7, outer: 5.84, color: 0xffd76a, speed: 0.28, opacity: 0.55 },
-        { inner: 6.45, outer: 6.56, color: 0x3cecff, speed: -0.22, opacity: 0.42 },
+        { inner: 5.5, outer: 5.64, color: 0xffe07d, speed: 0.26, opacity: 0.52 },
+        { inner: 6.25, outer: 6.36, color: 0x4deeff, speed: -0.2, opacity: 0.34 },
       ];
       for (const rd of ringDefs) {
         const mesh = new THREE.Mesh(
@@ -924,7 +1052,7 @@
           })
         );
         mesh.rotation.x = -Math.PI / 2;
-        mesh.position.y = 0.08;
+        mesh.position.y = -0.14;
         this.baseGroup.add(mesh);
         this.baseRings.push({ mesh, speed: rd.speed, baseOpacity: rd.opacity });
       }
@@ -1269,6 +1397,113 @@
       return { wish, group, coreMesh, material: mat, halo, treePos, orbitPos, phase: index * 1.1, currentScale: 1 };
     }
 
+    setPhotos(photoItems) {
+      const THREE = this.THREE;
+      // Clean up old photo frame textures & meshes
+      for (const entry of this.photoEntries) {
+        if (entry.texture) entry.texture.dispose();
+        if (entry.mesh && entry.mesh.geometry) entry.mesh.geometry.dispose();
+        if (entry.material) entry.material.dispose();
+      }
+      while (this.photoGroup.children.length > 0) {
+        this.photoGroup.remove(this.photoGroup.children[0]);
+      }
+      this.photoEntries = [];
+
+      const items = Array.isArray(photoItems) ? photoItems.slice(0, 18) : [];
+      const total = Math.max(1, items.length);
+
+      items.forEach((photo, idx) => {
+        const img = new Image();
+        img.onload = () => {
+          if (this.disposed) return;
+          const framed = createFramedPhotoCanvas(img, photo.name, photo.isFeatured);
+          const tex = new THREE.CanvasTexture(framed.canvas);
+          tex.needsUpdate = true;
+
+          const baseH = 3.05;
+          const baseW = Math.min(4.2, Math.max(1.8, baseH * framed.aspect));
+
+          const geo = new THREE.PlaneGeometry(baseW, baseH);
+          const mat = new THREE.MeshBasicMaterial({
+            map: tex,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0,
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.userData.photoId = photo.id;
+
+          const group = new THREE.Group();
+          group.add(mesh);
+
+          // Soft warm golden glow behind floating Polaroid card
+          const halo = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: this.glowTexture,
+              color: photo.isFeatured ? 0xffd740 : 0xff6b8b,
+              transparent: true,
+              opacity: 0,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          halo.scale.set(baseW * 1.48, baseH * 1.48, 1);
+          halo.position.z = -0.08;
+          group.add(halo);
+
+          // Distribute around the Christmas Tree in a balanced floating memory ring
+          const ringAngle = (idx / total) * Math.PI * 2;
+          const ringRadius = total <= 4 ? 6.4 : 7.3;
+          const targetY = 0.8 + Math.sin(ringAngle * 2) * 1.35 + (total > 8 ? ((idx % 2) * 2.1 - 1.0) : 0);
+
+          group.position.set(0, 1.0, 0);
+          group.scale.setScalar(0.01);
+          this.photoGroup.add(group);
+
+          this.photoEntries.push({
+            photo,
+            group,
+            mesh,
+            material: mat,
+            texture: tex,
+            halo,
+            ringAngle,
+            ringRadius,
+            targetY,
+            phase: idx * 0.9,
+          });
+        };
+        img.src = photo.url;
+      });
+    }
+
+    setPhotoShowcase(active) {
+      const next = active ? 1.0 : 0.0;
+      if (next > 0.5 && this.targetPhotoShowcase < 0.5) {
+        this.triggerShockwave(0xffd740, 14);
+        this.spawnFirework();
+      }
+      this.targetPhotoShowcase = next;
+    }
+
+    pickPhotoAtScreen(clientX, clientY) {
+      if (this.photoShowcaseProgress < 0.35 || this.photoEntries.length === 0) return null;
+      const THREE = this.THREE;
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
+      this.raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), this.camera);
+      const hits = this.raycaster.intersectObjects(
+        this.photoEntries.map((e) => e.mesh),
+        false
+      );
+      if (hits.length > 0 && hits[0].object.userData.photoId) {
+        return this.photoEntries.find((e) => e.photo.id === hits[0].object.userData.photoId) || null;
+      }
+      return null;
+    }
+
     pickOrnamentAtScreen(clientX, clientY, maxPixelRadius = 72) {
       const THREE = this.THREE;
       const rect = this.renderer.domElement.getBoundingClientRect();
@@ -1447,7 +1682,7 @@
           this.triggerShockwave(0xff4ecd, 14);
           for (let k = 0; k < 4; k++) this.spawnFirework();
         } else if (nextMode === 'text') {
-          const phrase = options.message || 'MERRY CHRISTMAS 2026';
+          const phrase = options.message || 'GIÁNG SINH AN LÀNH 2026';
           const sampled = NS.sampleTextTo3DPoints(phrase, this.particleCount);
           this.textPositions = sampled.positions;
           this.textColors = sampled.colors;
@@ -1513,15 +1748,16 @@
       if (this.mode !== 'text') {
         this.targetRotY += dt * this.autoSpinSpeed * (this.mode === 'super' ? 2.5 : 1.0);
       }
-      const damp = 1 - Math.exp(-dt * 5.2);
+      const damp = 1 - Math.exp(-dt * 15.5);
       this.currentRotY += (this.targetRotY - this.currentRotY) * damp;
       this.currentCamY += (this.targetCamY - this.currentCamY) * damp;
       this.currentScale += (this.targetScale - this.currentScale) * damp;
       this.currentParallaxX += (this.targetParallaxX - this.currentParallaxX) * damp;
       this.currentParallaxY += (this.targetParallaxY - this.currentParallaxY) * damp;
       this.snowIntensity += (this.targetSnowIntensity - this.snowIntensity) * damp;
-      this.giftsOpenProgress += (this.targetGiftsOpen - this.giftsOpenProgress) * (1 - Math.exp(-dt * 3.8));
-      this.canopyOpacity += (this.targetCanopyOpacity - this.canopyOpacity) * (1 - Math.exp(-dt * 4.2));
+      this.giftsOpenProgress += (this.targetGiftsOpen - this.giftsOpenProgress) * (1 - Math.exp(-dt * 10.5));
+      this.canopyOpacity += (this.targetCanopyOpacity - this.canopyOpacity) * (1 - Math.exp(-dt * 12.5));
+      this.photoShowcaseProgress += (this.targetPhotoShowcase - this.photoShowcaseProgress) * (1 - Math.exp(-dt * 13.5));
 
       // Fade solid pine canopy smoothly during Tree <-> Explosion transitions
       this.canopyGroup.visible = this.canopyOpacity > 0.02;
@@ -1551,7 +1787,7 @@
       const tPos = this.targetPositions;
       const tCol = this.targetColors;
       const vel = this.burstVelocities;
-      const morphRate = Math.min(1, dt * (this.mode === 'text' ? 5.0 : 3.4));
+      const morphRate = Math.min(1, dt * (this.mode === 'text' ? 12.5 : 10.5));
       const swirlAmt = this.mode === 'galaxy' ? 0.0085 : this.mode === 'super' ? 0.016 : 0;
 
       for (let i = 0; i < this.particleCount; i++) {
@@ -1648,6 +1884,36 @@
         g.lidPivot.rotation.x = -this.giftsOpenProgress * 1.78;
         g.innerGlow.material.opacity = 0.2 + this.giftsOpenProgress * 0.78;
         g.innerGlow.scale.setScalar(1.8 + this.giftsOpenProgress * 2.2);
+      }
+
+      // Animate Floating 3D Christmas Photo Frames (bloom out when raising 1 finger!)
+      const pProg = this.photoShowcaseProgress;
+      this.photoGroup.visible = pProg > 0.02;
+      if (pProg > 0.02) {
+        const ease = 1 - Math.pow(1 - pProg, 3);
+        const camWorldPos = this.camera.position;
+        const tempWorld = new THREE.Vector3();
+
+        for (const entry of this.photoEntries) {
+          const ang = entry.ringAngle + this.time * 0.14;
+          const r = entry.ringRadius * ease;
+          const bob = Math.sin(this.time * 1.9 + entry.phase) * 0.22;
+
+          entry.group.position.set(
+            Math.cos(ang) * r,
+            1.0 + (entry.targetY - 1.0) * ease + bob,
+            Math.sin(ang) * r
+          );
+
+          // Always face smoothly toward the camera so user reads every photo cleanly
+          entry.group.lookAt(camWorldPos);
+          entry.group.getWorldPosition(tempWorld);
+          const frontBoost = tempWorld.z > 2.5 ? 1.0 + Math.min(0.24, (tempWorld.z - 2.5) * 0.045) : 1.0;
+
+          entry.group.scale.setScalar(Math.max(0.01, ease * frontBoost));
+          entry.material.opacity = Math.min(1, pProg * 1.2);
+          entry.halo.material.opacity = Math.min(0.45, pProg * 0.45);
+        }
       }
 
       const snowPos = this.snowPoints.geometry.attributes.position;
@@ -1799,10 +2065,13 @@
       this.targetParallaxY = 0;
       this.treeSolidAlpha = 1.0;
       this.targetTreeSolidAlpha = 1.0;
+      this.photoShowcaseProgress = 0.0;
+      this.targetPhotoShowcase = 0.0;
 
       this.hoveredOrnamentId = null;
       this.selectedOrnamentId = null;
       this.ornaments = [];
+      this.photoEntries = [];
       this.shockwaves = [];
       this.fireworks = [];
       this.meteors = [];
@@ -1852,7 +2121,8 @@
         const wf = w / (whorls - 1);
         const count = Math.max(5, Math.round(18 - wf * 11));
         const maxR = (1 - wf * 0.89) * 4.55 + 0.25;
-        const baseY = -3.1 + wf * 10.05;
+        // Lift lowest pine skirt gracefully so the wooden cedar trunk & velvet tree skirt look regal!
+        const baseY = -2.6 + wf * 9.6;
 
         for (let b = 0; b < count; b++) {
           const ang = (b / count) * Math.PI * 2 + w * 0.59;
@@ -1966,7 +2236,7 @@
           const r = Math.max(0.28, (1 - u) * 4.8 + 0.3);
           const sag = Math.abs(Math.sin(ang * 3.5)) * 0.35 * (1 - u * 0.55);
           this.treePos[i3] = Math.cos(ang) * r + (Math.random() - 0.5) * 0.07;
-          this.treePos[i3 + 1] = -3.8 + u * 10.7 - sag + (Math.random() - 0.5) * 0.05;
+          this.treePos[i3 + 1] = -3.15 + u * 10.1 - sag + (Math.random() - 0.5) * 0.05;
           this.treePos[i3 + 2] = Math.sin(ang) * r + (Math.random() - 0.5) * 0.07;
           if (strand === 0) this.treeColors[i] = i % 4 === 0 ? '#fff6d6' : '#ffd85e';
           else if (strand === 1) this.treeColors[i] = i % 2 === 0 ? '#ff2e55' : '#ffb833';
@@ -2026,12 +2296,26 @@
         phase: Math.random() * Math.PI * 2,
         color: starCols[i % starCols.length],
       }));
+      // Dreamy cinematic winter bokeh light orbs floating softly in the background
+      const bokehCols = ['rgba(255, 215, 110, 0.14)', 'rgba(255, 100, 175, 0.12)', 'rgba(72, 236, 255, 0.12)', 'rgba(160, 110, 255, 0.11)'];
+      this.bokehOrbs = Array.from({ length: 18 }, (_, i) => ({
+        x: Math.random(),
+        y: 0.1 + Math.random() * 0.78,
+        r: 18 + Math.random() * 34,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.25 + Math.random() * 0.45,
+        color: bokehCols[i % bokehCols.length],
+      }));
+      // Rich cluster of 8 shaded 3D Christmas presents arranged around the visible trunk & velvet skirt
       this.giftDefs = [
-        { x: -2.85, y: -5.3, z: 2.5, w: 34, h: 28, top: '#ff3b5c', left: '#b81432', right: '#e01d42', ribbon: '#ffd966' },
-        { x: 2.95, y: -5.25, z: 2.2, w: 32, h: 32, top: '#2aa6ff', left: '#135ea8', right: '#1c7cd6', ribbon: '#ffe899' },
-        { x: 0.3, y: -5.35, z: 3.45, w: 40, h: 26, top: '#26b877', left: '#0f6b43', right: '#198f5b', ribbon: '#ff3b5c' },
-        { x: -1.9, y: -5.3, z: -2.2, w: 30, h: 26, top: '#b85cff', left: '#6d22ad', right: '#8c33d6', ribbon: '#ffd966' },
-        { x: 2.1, y: -5.3, z: -2.1, w: 32, h: 26, top: '#ffb338', left: '#b86c0d', right: '#de8718', ribbon: '#d61e3e' },
+        { x: -3.2, y: -5.3, z: 2.3, w: 36, h: 30, top: '#ff3b5c', left: '#9e102a', right: '#d91a3d', ribbon: '#ffd966' },
+        { x: -1.5, y: -5.4, z: 3.15, w: 30, h: 24, top: '#ffd766', left: '#a87412', right: '#d99b1e', ribbon: '#d91a3d' },
+        { x: 0.25, y: -5.45, z: 3.55, w: 42, h: 28, top: '#24b878', left: '#0d633d', right: '#188f5b', ribbon: '#ff3b5c' },
+        { x: 1.95, y: -5.35, z: 3.05, w: 28, h: 34, top: '#f7fbff', left: '#9fb4cc', right: '#cde0f2', ribbon: '#e61e43' },
+        { x: 3.3, y: -5.25, z: 2.05, w: 34, h: 32, top: '#2ca6ff', left: '#125aa3', right: '#1c7ed6', ribbon: '#ffe899' },
+        { x: -2.4, y: -5.25, z: -2.25, w: 32, h: 26, top: '#b85cff', left: '#6820a6', right: '#8c33d6', ribbon: '#ffd966' },
+        { x: 2.4, y: -5.25, z: -2.15, w: 32, h: 26, top: '#ff66aa', left: '#a6205c', right: '#d6337b', ribbon: '#ffe899' },
+        { x: 0.0, y: -5.2, z: -2.85, w: 34, h: 28, top: '#e61e43', left: '#8f0d26', right: '#bf1536', ribbon: '#ffd966' },
       ];
     }
 
@@ -2079,6 +2363,67 @@
         depth,
         rz,
       };
+    }
+
+    setPhotos(photoItems) {
+      this.photoEntries = [];
+      const items = Array.isArray(photoItems) ? photoItems.slice(0, 18) : [];
+      const total = Math.max(1, items.length);
+
+      items.forEach((photo, idx) => {
+        const img = new Image();
+        img.onload = () => {
+          if (this.disposed) return;
+          const framed = createFramedPhotoCanvas(img, photo.name, photo.isFeatured);
+          const ringAngle = (idx / total) * Math.PI * 2;
+          const ringRadius = total <= 4 ? 6.4 : 7.3;
+          const targetY = 0.8 + Math.sin(ringAngle * 2) * 1.35 + (total > 8 ? ((idx % 2) * 2.0 - 1.0) : 0);
+
+          this.photoEntries.push({
+            photo,
+            canvas: framed.canvas,
+            aspect: framed.aspect,
+            ringAngle,
+            ringRadius,
+            targetY,
+            phase: idx * 0.9,
+            sx: 0,
+            sy: 0,
+            sw: 0,
+            sh: 0,
+          });
+        };
+        img.src = photo.url;
+      });
+    }
+
+    setPhotoShowcase(active) {
+      const next = active ? 1.0 : 0.0;
+      if (next > 0.5 && this.targetPhotoShowcase < 0.5) {
+        this.triggerShockwave(0xffd740);
+        this.spawnFirework();
+      }
+      this.targetPhotoShowcase = next;
+    }
+
+    pickPhotoAtScreen(clientX, clientY) {
+      if (this.photoShowcaseProgress < 0.35 || this.photoEntries.length === 0) return null;
+      const rect = this.canvas.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      // Check front-most photo first
+      for (let i = this.photoEntries.length - 1; i >= 0; i--) {
+        const e = this.photoEntries[i];
+        if (
+          px >= e.sx - e.sw * 0.5 &&
+          px <= e.sx + e.sw * 0.5 &&
+          py >= e.sy - e.sh * 0.5 &&
+          py <= e.sy + e.sh * 0.5
+        ) {
+          return e;
+        }
+      }
+      return null;
     }
 
     pickOrnamentAtScreen(clientX, clientY, maxRadius = 68) {
@@ -2163,7 +2508,7 @@
           this.spawnFirework();
           this.spawnFirework();
         } else if (nextMode === 'text') {
-          const sampled = NS.sampleTextTo3DPoints(options.message || 'MERRY CHRISTMAS 2026', this.particleCount);
+          const sampled = NS.sampleTextTo3DPoints(options.message || 'GIÁNG SINH AN LÀNH 2026', this.particleCount);
           this.textPos = sampled.positions;
           for (let i = 0; i < this.particleCount; i++) {
             const i3 = i * 3;
@@ -2254,6 +2599,12 @@
       const hw = w * 0.5;
       const topH = h * 0.34;
       const bodyH = h * 0.72;
+
+      // Grounded soft contact shadow beneath each present on the snowy floor
+      ctx.fillStyle = 'rgba(4, 10, 26, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + bodyH * 0.56 + topH * 0.58, hw * 1.12, topH * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
 
       // Left shaded face
       ctx.fillStyle = g.left;
@@ -2424,11 +2775,12 @@
       if (this.mode !== 'text') {
         this.targetRotY += dt * (this.mode === 'super' ? 0.65 : 0.22);
       }
-      const damp = 1 - Math.exp(-dt * 5);
+      const damp = 1 - Math.exp(-dt * 15.5);
       this.currentRotY += (this.targetRotY - this.currentRotY) * damp;
       this.currentCamY += (this.targetCamY - this.currentCamY) * damp;
       this.currentScale += (this.targetScale - this.currentScale) * damp;
-      this.treeSolidAlpha += (this.targetTreeSolidAlpha - this.treeSolidAlpha) * (1 - Math.exp(-dt * 4.5));
+      this.treeSolidAlpha += (this.targetTreeSolidAlpha - this.treeSolidAlpha) * (1 - Math.exp(-dt * 12.5));
+      this.photoShowcaseProgress += (this.targetPhotoShowcase - this.photoShowcaseProgress) * (1 - Math.exp(-dt * 13.5));
 
       const ctx = this.ctx;
       const w = this.width;
@@ -2455,56 +2807,168 @@
       }
       ctx.globalAlpha = 1;
 
-      // ---------- SOLID REALISTIC TREE BODY (Painter-Sorted Evergreen Boughs + Trunk + Snowy Hill) ----------
+      // Dreamy Cinematic Winter Bokeh Orbs in background depth
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const orb of this.bokehOrbs) {
+        const ox = orb.x * w + Math.sin(this.time * orb.speed + orb.phase) * 26 - this.targetParallaxX * 0.7;
+        const oy = orb.y * h + Math.cos(this.time * orb.speed * 0.8 + orb.phase) * 18 - this.targetParallaxY * 0.6;
+        const og = ctx.createRadialGradient(ox, oy, orb.r * 0.1, ox, oy, orb.r);
+        og.addColorStop(0, orb.color);
+        og.addColorStop(0.6, orb.color);
+        og.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.arc(ox, oy, orb.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // ---------- SOLID REALISTIC TREE BODY (Sculpted Snow Base + Velvet Skirt + Cedar Trunk + Blue-Spruce Boughs) ----------
       if (this.treeSolidAlpha > 0.02) {
         ctx.save();
         ctx.globalAlpha = this.treeSolidAlpha;
 
-        // Snowy glowing hill base & subtle magic perimeter rings
-        const baseP = this.project(0, -5.65, 0);
+        // 1. Multi-layered Rolling Winter Snow Drift Mound + Warm Golden Tree-Light Reflection
+        const baseP = this.project(0, -5.6, 0);
         if (baseP) {
-          const rx = 205 * this.currentScale * (baseP.scale / 36);
-          const ry = rx * 0.25;
-          const snowGrad = ctx.createRadialGradient(baseP.x, baseP.y - ry * 0.2, rx * 0.1, baseP.x, baseP.y, rx);
-          snowGrad.addColorStop(0, 'rgba(225, 242, 255, 0.92)');
-          snowGrad.addColorStop(0.65, 'rgba(140, 185, 230, 0.55)');
-          snowGrad.addColorStop(1, 'rgba(40, 80, 140, 0)');
-          ctx.fillStyle = snowGrad;
+          const rx = 212 * this.currentScale * (baseP.scale / 36);
+          const ry = rx * 0.26;
+
+          // Soft ambient outer winter floor glow
+          const floorGlow = ctx.createRadialGradient(baseP.x, baseP.y + 4, rx * 0.15, baseP.x, baseP.y + 4, rx * 1.45);
+          floorGlow.addColorStop(0, 'rgba(255, 214, 118, 0.32)');
+          floorGlow.addColorStop(0.5, 'rgba(92, 168, 255, 0.18)');
+          floorGlow.addColorStop(1, 'rgba(10, 20, 50, 0)');
+          ctx.fillStyle = floorGlow;
           ctx.beginPath();
-          ctx.ellipse(baseP.x, baseP.y, rx * 1.12, ry * 1.15, 0, 0, Math.PI * 2);
+          ctx.ellipse(baseP.x, baseP.y + 4, rx * 1.45, ry * 1.42, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.strokeStyle = 'rgba(255, 217, 102, 0.45)';
-          ctx.lineWidth = 1.6;
+          // Soft sculpted snowdrifts (3 overlapping organic winter snow pillows)
+          const snowDrifts = [
+            { ox: 0, oy: 2, sx: 1.15, sy: 1.1, a: 0.92 },
+            { ox: -rx * 0.34, oy: 6, sx: 0.72, sy: 0.78, a: 0.78 },
+            { ox: rx * 0.36, oy: 5, sx: 0.74, sy: 0.8, a: 0.8 },
+          ];
+          for (const d of snowDrifts) {
+            const sg = ctx.createRadialGradient(
+              baseP.x + d.ox,
+              baseP.y + d.oy - ry * 0.35,
+              rx * 0.06,
+              baseP.x + d.ox,
+              baseP.y + d.oy,
+              rx * d.sx
+            );
+            sg.addColorStop(0, `rgba(246, 251, 255, ${d.a})`);
+            sg.addColorStop(0.52, `rgba(196, 224, 248, ${d.a * 0.82})`);
+            sg.addColorStop(0.84, `rgba(98, 146, 202, ${d.a * 0.38})`);
+            sg.addColorStop(1, 'rgba(30, 60, 110, 0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath();
+            ctx.ellipse(baseP.x + d.ox, baseP.y + d.oy, rx * d.sx, ry * d.sy, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // 2. Royal Crimson Velvet Christmas Tree Skirt with Golden Embroidered Trim!
+          const skirtRx = rx * 0.68;
+          const skirtRy = ry * 0.7;
+          const skirtY = baseP.y - 4;
+
+          // Skirt drop shadow on snow
+          ctx.fillStyle = 'rgba(8, 16, 38, 0.36)';
           ctx.beginPath();
-          ctx.ellipse(baseP.x, baseP.y + 4, rx * 1.18, ry * 1.18, 0, 0, Math.PI * 2);
+          ctx.ellipse(baseP.x, skirtY + 5, skirtRx * 1.05, skirtRy * 1.08, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rich crimson velvet gradient with soft drapery folds
+          const velvetGrad = ctx.createRadialGradient(
+            baseP.x,
+            skirtY - skirtRy * 0.35,
+            skirtRx * 0.08,
+            baseP.x,
+            skirtY,
+            skirtRx
+          );
+          velvetGrad.addColorStop(0, '#dc1f42');
+          velvetGrad.addColorStop(0.55, '#9e0e29');
+          velvetGrad.addColorStop(1, '#590516');
+          ctx.fillStyle = velvetGrad;
+          ctx.beginPath();
+          ctx.ellipse(baseP.x, skirtY, skirtRx, skirtRy, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Shimmering gold embroidered outer hem on the velvet skirt
+          ctx.strokeStyle = '#ffd96a';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.ellipse(baseP.x, skirtY, skirtRx * 0.96, skirtRy * 0.95, 0, 0, Math.PI * 2);
           ctx.stroke();
 
-          ctx.strokeStyle = 'rgba(60, 236, 255, 0.32)';
+          ctx.strokeStyle = 'rgba(255, 232, 150, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([5, 5]);
           ctx.beginPath();
-          ctx.ellipse(baseP.x, baseP.y + 6, rx * 1.32, ry * 1.32, 0, 0, Math.PI * 2);
+          ctx.ellipse(baseP.x, skirtY, skirtRx * 0.84, skirtRy * 0.82, 0, 0, Math.PI * 2);
           ctx.stroke();
+          ctx.setLineDash([]);
         }
 
-        // Sturdy Wooden Cedar Trunk
-        const trunkTop = this.project(0, -3.1, 0);
-        const trunkBot = this.project(0, -5.65, 0);
+        // 3. Sculpted Warm Cedar Wood Trunk (clearly visible between lower boughs & velvet skirt!)
+        const trunkTop = this.project(0, -2.2, 0);
+        const trunkBot = this.project(0, -5.5, 0);
         if (trunkTop && trunkBot) {
           const twTop = 18 * this.currentScale * (trunkTop.scale / 36);
           const twBot = 28 * this.currentScale * (trunkBot.scale / 36);
           const tGrad = ctx.createLinearGradient(trunkBot.x - twBot, trunkBot.y, trunkBot.x + twBot, trunkBot.y);
-          tGrad.addColorStop(0, '#2b160a');
-          tGrad.addColorStop(0.4, '#6b3e22');
-          tGrad.addColorStop(0.75, '#472713');
-          tGrad.addColorStop(1, '#241208');
+          tGrad.addColorStop(0, '#241107');
+          tGrad.addColorStop(0.32, '#693b1f');
+          tGrad.addColorStop(0.58, '#854d2a');
+          tGrad.addColorStop(0.82, '#42220f');
+          tGrad.addColorStop(1, '#1d0d05');
           ctx.fillStyle = tGrad;
           ctx.beginPath();
           ctx.moveTo(trunkTop.x - twTop, trunkTop.y);
           ctx.lineTo(trunkTop.x + twTop, trunkTop.y);
           ctx.lineTo(trunkBot.x + twBot, trunkBot.y);
-          ctx.lineTo(trunkBot.x - twBot, trunkBot.y);
+          ctx.quadraticCurveTo(trunkBot.x, trunkBot.y + 8, trunkBot.x - twBot, trunkBot.y);
           ctx.closePath();
           ctx.fill();
+
+          // Subtle vertical wood bark highlights
+          ctx.strokeStyle = 'rgba(255, 200, 130, 0.16)';
+          ctx.lineWidth = 1.4;
+          for (let bk = -1; bk <= 1; bk++) {
+            ctx.beginPath();
+            ctx.moveTo(trunkTop.x + bk * twTop * 0.42, trunkTop.y + 10);
+            ctx.lineTo(trunkBot.x + bk * twBot * 0.45, trunkBot.y - 4);
+            ctx.stroke();
+          }
+
+          // Ornate golden tree collar hugging the trunk where it meets the velvet skirt
+          ctx.fillStyle = '#d49a24';
+          ctx.strokeStyle = '#ffe58f';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(trunkBot.x, trunkBot.y - 2, twBot * 1.15, twBot * 0.32, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Warm golden candlelight glow radiating softly from inside the tree boughs
+        const innerGlowP = this.project(0, 0.5, 0);
+        if (innerGlowP) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const ig = ctx.createRadialGradient(innerGlowP.x, innerGlowP.y, 12, innerGlowP.x, innerGlowP.y, 210 * this.currentScale);
+          ig.addColorStop(0, 'rgba(255, 198, 92, 0.2)');
+          ig.addColorStop(0.55, 'rgba(30, 210, 160, 0.08)');
+          ig.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = ig;
+          ctx.beginPath();
+          ctx.arc(innerGlowP.x, innerGlowP.y, 210 * this.currentScale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
 
         // Project and depth-sort all feathery evergreen pine bough sprites (back-to-front Painter's Algorithm!)
@@ -2554,7 +3018,7 @@
             const ang = u * Math.PI * 2 * gs.turns + gs.phase;
             const rad = (1 - u) * 4.78 + 0.26;
             const sag = Math.abs(Math.sin(ang * 3.5)) * 0.36 * (1 - u * 0.55);
-            const py = -3.85 + u * 10.75 - sag;
+            const py = -3.15 + u * 10.1 - sag;
             const pt = this.project(Math.cos(ang) * rad, py, Math.sin(ang) * rad);
             if (pt && pt.rz > -0.35) {
               if (!drawing) { ctx.moveTo(pt.x, pt.y); drawing = true; }
@@ -2620,7 +3084,7 @@
       // ---------- MORPHING PARTICLES & DELICATE TWINKLING FAIRY LIGHTS ----------
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      const morph = Math.min(1, dt * 4.0);
+      const morph = Math.min(1, dt * 11.0);
       const inTreeMode = this.mode === 'tree';
 
       for (let i = 0; i < this.particleCount; i++) {
@@ -2719,6 +3183,49 @@
         this.draw5PointStar(ctx, starP.x, starP.y, sr, sr * 0.42);
         ctx.fill();
         ctx.stroke();
+      }
+
+      // ---------- FLOATING 3D CHRISTMAS PHOTO FRAMES (Bloom out on 1 Finger!) ----------
+      if (this.photoShowcaseProgress > 0.02 && this.photoEntries.length > 0) {
+        const ease = 1 - Math.pow(1 - this.photoShowcaseProgress, 3);
+        const projectedPhotos = [];
+
+        for (const entry of this.photoEntries) {
+          const ang = entry.ringAngle + this.time * 0.14;
+          const r = entry.ringRadius * ease;
+          const bob = Math.sin(this.time * 1.9 + entry.phase) * 0.22;
+          const px3 = Math.cos(ang) * r;
+          const py3 = 1.0 + (entry.targetY - 1.0) * ease + bob;
+          const pz3 = Math.sin(ang) * r;
+
+          const p = this.project(px3, py3, pz3);
+          if (p) projectedPhotos.push({ entry, p });
+        }
+
+        // Painter-sort back-to-front so front memories cleanly overlap back ones!
+        projectedPhotos.sort((a, b) => b.p.depth - a.p.depth);
+
+        ctx.save();
+        for (const { entry, p } of projectedPhotos) {
+          const frontBoost = p.rz > 2.2 ? 1.0 + Math.min(0.24, (p.rz - 2.2) * 0.045) : 1.0;
+          const drawH = 3.1 * p.scale * ease * frontBoost;
+          const drawW = Math.min(drawH * 1.4, Math.max(drawH * 0.62, drawH * entry.aspect));
+
+          entry.sx = p.x;
+          entry.sy = p.y;
+          entry.sw = drawW;
+          entry.sh = drawH;
+
+          // Warm golden-crimson aura behind card
+          ctx.globalAlpha = Math.min(0.42, this.photoShowcaseProgress * 0.42);
+          ctx.shadowColor = entry.photo.isFeatured ? '#ffd740' : '#ff4d79';
+          ctx.shadowBlur = 22;
+
+          ctx.globalAlpha = Math.min(1, this.photoShowcaseProgress * 1.15);
+          ctx.drawImage(entry.canvas, p.x - drawW * 0.5, p.y - drawH * 0.5, drawW, drawH);
+          ctx.shadowBlur = 0;
+        }
+        ctx.restore();
       }
 
       // ---------- SHOOTING STARS, SHOCKWAVES & FIREWORKS ----------

@@ -9,7 +9,7 @@
   const NS = (global.MagicTreeApp = global.MagicTreeApp || {});
 
   function wrapTextLines(text, maxCharsPerLine = 15) {
-    const clean = (text || 'MERRY CHRISTMAS').trim().toUpperCase();
+    const clean = (text || 'GIÁNG SINH AN LÀNH').trim().toUpperCase();
     if (clean.length <= maxCharsPerLine) return [clean];
 
     const words = clean.split(/\s+/);

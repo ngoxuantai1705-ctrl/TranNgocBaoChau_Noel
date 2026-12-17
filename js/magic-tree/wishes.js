@@ -1,7 +1,7 @@
 /**
- * Christmas Wish Ornaments Data & Persistence Store
- * - Includes 6 built-in wishes
- * - Persists user-created wishes in localStorage so they survive reload
+ * Dữ liệu & Lưu trữ Quả Châu Lời Chúc Giáng Sinh (Tiếng Việt — xưng "cậu")
+ * - 6 lời chúc Giáng Sinh tiếng Việt ấm áp cài sẵn
+ * - Lưu bền vững mọi lời chúc người dùng tự tạo trong localStorage
  */
 (function (global) {
   'use strict';
@@ -12,60 +12,60 @@
   const DEFAULT_WISHES = [
     {
       id: 'wish-default-1',
-      text: 'Merry Christmas! Wishing you endless happiness and love.',
-      author: 'Magic Christmas Tree',
-      color: '#ff1e56',
+      text: 'Giáng Sinh an lành! Chúc cậu luôn tràn ngập hạnh phúc và yêu thương.',
+      author: 'Cây Thông Phép Thuật',
+      color: '#ff2a5f',
       style: 'classic',
       isCustom: false,
     },
     {
       id: 'wish-default-2',
-      text: 'May your dreams come true this Christmas.',
-      author: 'Starlight Blessing',
-      color: '#ffd700',
+      text: 'Chúc mọi ước mơ đẹp nhất của cậu đều trở thành hiện thực trong mùa Giáng Sinh này.',
+      author: 'Ánh Sao Đêm Noel',
+      color: '#ffd748',
       style: 'star',
       isCustom: false,
     },
     {
       id: 'wish-default-3',
-      text: 'May your life shine brighter than Christmas lights.',
-      author: 'Neon Wonderland',
-      color: '#00f0ff',
+      text: 'Chúc cuộc sống của cậu luôn tỏa sáng rực rỡ hơn cả ánh đèn Giáng Sinh.',
+      author: 'Xứ Sở Phép Màu',
+      color: '#3ceeff',
       style: 'crystal',
       isCustom: false,
     },
     {
       id: 'wish-default-4',
-      text: 'Wishing you peace, warmth and beautiful memories.',
-      author: 'Winter Wishes',
-      color: '#b829ff',
+      text: 'Chúc cậu thật nhiều bình an, ấm áp và những kỷ niệm tuyệt đẹp bên người thương.',
+      author: 'Lời Chúc Mùa Đông',
+      color: '#c06bff',
       style: 'ringed',
       isCustom: false,
     },
     {
       id: 'wish-default-5',
-      text: 'May every moment bring you joy and magic.',
-      author: 'North Pole Magic',
-      color: '#ff4ecd',
+      text: 'Mong rằng từng khoảnh khắc mùa đông đều mang đến cho cậu niềm vui và điều kỳ diệu.',
+      author: 'Phép Màu Bắc Cực',
+      color: '#ff66c4',
       style: 'crystal',
       isCustom: false,
     },
     {
       id: 'wish-default-6',
-      text: 'Sending you love, happiness and Christmas blessings.',
+      text: 'Gửi đến cậu trọn vẹn yêu thương, nụ cười và những điều may mắn nhất đêm Noel.',
       author: 'Trần Ngọc Bảo Châu Noel',
-      color: '#00f59b',
+      color: '#2be89b',
       style: 'classic',
       isCustom: false,
     },
   ];
 
   const SPECIAL_3D_MESSAGES = [
-    'MERRY CHRISTMAS 2026',
-    'LOVE, JOY AND MAGIC',
-    'MAKE A WISH TONIGHT',
-    'CHRISTMAS IS BETTER TOGETHER',
-    'LET YOUR HEART SHINE',
+    'GIÁNG SINH AN LÀNH 2026',
+    'YÊU THƯƠNG & KỲ DIỆU',
+    'ƯỚC NGUYỆN ĐÊM NOEL',
+    'MÙA ĐÔNG ẤM ÁP BÊN NHAU',
+    'TỎA SÁNG RỰC RỠ NHÉ',
   ];
 
   const STYLE_LABELS = {
@@ -82,20 +82,22 @@
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [...DEFAULT_WISHES];
 
-      const byId = new Map(DEFAULT_WISHES.map((w) => [w.id, w]));
+      const defaultIds = new Set(DEFAULT_WISHES.map((w) => w.id));
+      const result = [...DEFAULT_WISHES];
+
       for (const item of parsed) {
-        if (item && typeof item.text === 'string' && item.text.trim()) {
-          byId.set(item.id || `wish-custom-${Date.now()}-${Math.random()}`, {
-            id: item.id || `wish-custom-${Date.now()}`,
-            text: item.text.trim(),
-            author: (item.author || 'Christmas Dreamer').trim(),
-            color: item.color || '#ffd700',
-            style: STYLE_LABELS[item.style] ? item.style : 'classic',
-            isCustom: Boolean(item.isCustom),
-          });
-        }
+        if (!item || typeof item.text !== 'string' || !item.text.trim()) continue;
+        if (defaultIds.has(item.id) || !item.isCustom) continue;
+        result.push({
+          id: item.id || `wish-custom-${Date.now()}-${Math.random()}`,
+          text: item.text.trim(),
+          author: (item.author || 'Người Gửi Yêu Thương').trim(),
+          color: item.color || '#ffd700',
+          style: STYLE_LABELS[item.style] ? item.style : 'classic',
+          isCustom: true,
+        });
       }
-      return Array.from(byId.values());
+      return result;
     } catch (_) {
       return [...DEFAULT_WISHES];
     }
@@ -114,7 +116,7 @@
     return {
       id: `wish-custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       text: text.trim(),
-      author: (author || '').trim() || 'Christmas Dreamer',
+      author: (author || '').trim() || 'Người Gửi Yêu Thương',
       color: color || '#ffd700',
       style: STYLE_LABELS[style] ? style : 'classic',
       isCustom: true,
